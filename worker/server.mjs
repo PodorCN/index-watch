@@ -17,7 +17,7 @@ function dateNY(ts){
  return `${p.year}-${p.month}-${p.day}`;
 }
 async function sourceText(url){
- const response=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0','Accept':'application/json,text/csv,*/*'},signal:AbortSignal.timeout(16000)});
+ const response=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Accept':'application/json,text/csv,*/*','Accept-Language':'en-US,en;q=0.9'},signal:AbortSignal.timeout(16000)});
  if(!response.ok)throw new Error(`Source returned HTTP ${response.status}`);
  let bytes=new Uint8Array(await response.arrayBuffer());
  if(bytes[0]===31&&bytes[1]===139){
@@ -28,22 +28,33 @@ async function sourceText(url){
  return new TextDecoder().decode(bytes);
 }
 async function yahoo(symbol){
- const data=JSON.parse(await sourceText(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d&events=div%2Csplits&includeAdjustedClose=true`));
- const c=data.chart?.result?.[0];if(!c)throw new Error('Missing chart data');
- const adjusted=c.indicators?.adjclose?.[0]?.adjclose;
- if(!adjusted?.length)throw new Error('Adjusted close unavailable; raw prices are not substituted');
- const now=Date.now()/1000,regular=c.meta?.currentTradingPeriod?.regular||{},current=dateNY(regular.start||0),points=[];
- for(let i=0;i<c.timestamp.length;i++){
-  const ts=c.timestamp[i],value=adjusted[i],day=dateNY(ts);
-  if(ts>now||(day===current&&now<(regular.end||0)+900))continue;
-  if(Number.isFinite(value)&&value>0)points.push([day,Math.round(value*1e6)/1e6]);
+ const hosts=['query1.finance.yahoo.com','query2.finance.yahoo.com'];
+ let lastError;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const host=hosts[attempt%hosts.length];
+   const data=JSON.parse(await sourceText(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d&events=div%2Csplits&includeAdjustedClose=true`));
+   const c=data.chart?.result?.[0];if(!c)throw new Error('Missing chart data');
+   const adjusted=c.indicators?.adjclose?.[0]?.adjclose;
+   if(!adjusted?.length)throw new Error('Adjusted close unavailable; raw prices are not substituted');
+   const now=Date.now()/1000,regular=c.meta?.currentTradingPeriod?.regular||{},current=dateNY(regular.start||0),points=[];
+   for(let i=0;i<c.timestamp.length;i++){
+    const ts=c.timestamp[i],value=adjusted[i],day=dateNY(ts);
+    if(ts>now||(day===current&&now<(regular.end||0)+900))continue;
+    if(Number.isFinite(value)&&value>0)points.push([day,Math.round(value*1e6)/1e6]);
+   }
+   const clean=[...new Map(points)].sort((a,b)=>a[0].localeCompare(b[0]));
+   if(clean.length<5)throw new Error('Insufficient completed trading days');
+   let largest=0;for(let i=1;i<clean.length;i++)largest=Math.max(largest,Math.abs(Math.log(clean[i][1]/clean[i-1][1])));
+   return {symbol,points:clean,basis:'adjusted_close_total_return_proxy',source:'Yahoo Finance',
+    sourceUrl:`https://finance.yahoo.com/quote/${symbol}/history/`,fetchedAt:new Date().toISOString(),asOf:clean.at(-1)[0],
+    currency:c.meta.currency||'USD',observations:clean.length,quality:largest>Math.log(1.5)?'review_large_daily_gap':'ok'};
+  }catch(error){
+   lastError=error;
+   if(attempt===0&&typeof setTimeout==='function')await new Promise(r=>setTimeout(r,250));
+  }
  }
- const clean=[...new Map(points)].sort((a,b)=>a[0].localeCompare(b[0]));
- if(clean.length<5)throw new Error('Insufficient completed trading days');
- let largest=0;for(let i=1;i<clean.length;i++)largest=Math.max(largest,Math.abs(Math.log(clean[i][1]/clean[i-1][1])));
- return {symbol,points:clean,basis:'adjusted_close_total_return_proxy',source:'Yahoo Finance',
-  sourceUrl:`https://finance.yahoo.com/quote/${symbol}/history/`,fetchedAt:new Date().toISOString(),asOf:clean.at(-1)[0],
-  currency:c.meta.currency||'USD',observations:clean.length,quality:largest>Math.log(1.5)?'review_large_daily_gap':'ok'};
+ throw lastError;
 }
 async function risk(symbol){
  const [source,url,basis]=riskSources[symbol],text=await sourceText(url),points=[];
@@ -63,14 +74,20 @@ async function risk(symbol){
  if(!clean.length)throw new Error('No numeric observations');
  return {symbol,points:clean,basis,source,sourceUrl:url,fetchedAt:new Date().toISOString(),asOf:clean.at(-1)[0],quality:'ok'};
 }
+const memCache=new Map();
 async function history(request,url,ctx){
  const symbol=url.searchParams.get('symbol'),kind=url.searchParams.get('kind')||'series';
  if((kind!=='series'&&kind!=='risk')||(kind==='series'?!etfSymbols.has(symbol):!Object.hasOwn(riskSources,symbol)))return json({error:'Unknown instrument'},400);
  const now=new Date(),parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
  const bucket=`${parts.year}-${parts.month}-${parts.day}-${Number(parts.hour)>=16?'after':'before'}`;
- const key=new Request(new URL(`/__market_cache_v2/${kind}/${symbol}/${bucket}`,url.origin));
+ const cacheKey=`${kind}/${symbol}/${bucket}`;
+ const key=new Request(new URL(`/__market_cache_v2/${cacheKey}`,url.origin));
  const cache=globalThis.caches?.default;
  if(cache){try{const cached=await cache.match(key);if(cached)return json({...await cached.json(),cacheStatus:'hit',checkedAt:now.toISOString()})}catch{}}
+ else{
+  const hit=memCache.get(cacheKey);
+  if(hit&&Date.now()-hit.ts<1800000)return json({...hit.data,cacheStatus:'hit',checkedAt:now.toISOString()});
+ }
  try{
   const data=kind==='series'?await yahoo(symbol):await risk(symbol);
   if(data.quality!=='ok')throw new Error('Large historical price gap requires manual review');
@@ -78,6 +95,8 @@ async function history(request,url,ctx){
   if(cache){
    const cacheResponse=new Response(JSON.stringify(data),{headers:{'content-type':'application/json','cache-control':'public,max-age=1800'}});
    const pending=cache.put(key,cacheResponse);if(ctx?.waitUntil)ctx.waitUntil(pending);else await pending;
+  }else{
+   memCache.set(cacheKey,{ts:Date.now(),data});
   }
   return response;
  }catch(error){

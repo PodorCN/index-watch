@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {periodStart,periodStats,alignedPair,computeRows,expectedCloseDate,indicatorChange,selectLeadSignals,pairInsights} from '../worker/analytics.mjs';
+import {periodStart,periodStats,alignedPair,computeRows,expectedCloseDate,indicatorChange,selectLeadSignals,pairInsights,homepageIndexPairs,selectFeaturedCharts,bbgHeadline,whyItMatters} from '../worker/analytics.mjs';
 
 test('Weekly and monthly bases precede the window, including year boundaries',()=>{
  assert.equal(periodStart('2026-11-05','WTD'),'2026-11-02');
@@ -89,5 +89,32 @@ test('Strategy prices, references and lead selection remain valid across all thr
   const leads=selectLeadSignals(pairInsights(s.series,period));
   assert.equal(leads.length,4);assert.equal(new Set(leads.map(p=>p.family)).size,4);
   for(const p of leads){assert.equal(p.stats.end,s.series.IVV.asOf);assert.ok(Number.isFinite(p.stats.sigma));}
+ }
+});
+
+test('Homepage index signals, 6 featured charts, BBG headlines and Why It Matters cover all requested pillars',()=>{
+ const s=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url)));
+ for(const period of ['WTD','MTD','YTD']){
+  const rows=computeRows(s.universe,s.series,period);
+  const idxPairs=homepageIndexPairs(s.universe,s.series,period);
+  assert.ok(idxPairs.every(p=>p.scope==='index'),'Homepage pairs exclude active strategy comparisons');
+  const leads=selectLeadSignals(idxPairs,4,{minGap:0.5});
+  assert.equal(leads.length,4);
+  assert.equal(new Set(leads.map(l=>l.family)).size,4);
+  const featured=selectFeaturedCharts(idxPairs,leads,6);
+  assert.equal(featured.length,6,'Exactly 6 featured index-relationship charts must be selected');
+  const pillars=new Set(featured.map(f=>f.pillar));
+  for(const required of ['Factor','Equal weight','Sector','Country','Dividend']){
+   assert.ok(pillars.has(required),`${period} featured charts must include ${required}`);
+  }
+  const leadKeys=new Set(leads.map(l=>[l.a,l.b].sort().join('/')));
+  for(const f of featured){
+   assert.ok(!leadKeys.has([f.a,f.b].sort().join('/')),'Featured charts do not duplicate lead signals');
+  }
+  const headline=bbgHeadline(leads[0],period);
+  const why=whyItMatters(leads[0],{period,rows,risk:s.risk});
+  assert.match(headline,/\d+\.\d+\s*pp/);
+  assert.doesNotMatch(headline,/undefined|NaN/);
+  assert.ok(why.length>60&&!why.includes('undefined')&&!why.includes('NaN'));
  }
 });

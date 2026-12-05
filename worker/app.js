@@ -1,4 +1,4 @@
-import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,selectLeadSignals,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=4';
+import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=5';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,12 +8,33 @@ const signed=(v,d=2)=>Number.isFinite(v)?`${v>0?'+':''}${number(v,d)}`:'—';
 const date=(s,short=false)=>s?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(s.slice(0,10)+'T12:00:00Z')):'—';
 const VIEWS={overview:'Market brief',markets:'Market rotation',relative:'Relative performance',strategies:'Strategy monitor',rates:'Rates & credit',universe:'Instrument universe'};
 const SECTORS={XLK:'Technology',XLF:'Financials',XLV:'Health care',XLE:'Energy',XLC:'Communication',XLY:'Discretionary',XLP:'Staples',XLI:'Industrials',XLB:'Materials',XLU:'Utilities',XLRE:'Real estate'};
-const NAMES={IVV:'S&P 500',ACWI:'Global equities',URTH:'Developed markets',IEMG:'Emerging markets',IXUS:'Global ex-US',TLT:'20+Y Treasuries',SHY:'1–3Y Treasuries',IEF:'7–10Y Treasuries',SHV:'0–1Y Treasuries',SGOV:'0–3M Treasuries',BIL:'1–3M T-bills',GLD:'Gold',IAU:'Gold',SLV:'Silver',UUP:'US dollar',HYG:'US high yield',LQD:'US investment grade',AGG:'US aggregate bonds',RSP:'S&P 500 equal weight',QQQ:'Nasdaq-100',QQQE:'Nasdaq-100 equal weight',MTUM:'US momentum',QUAL:'US quality',VLUE:'US value factor',USMV:'US minimum volatility',SIZE:'US size factor',LRGF:'US multifactor',SPHB:'US high beta',HDV:'US high dividend',IWF:'Large-cap growth',IWD:'Large-cap value',IWM:'US small caps',IWB:'US large caps',PSP:'Listed private equity',BIZD:'Listed BDCs',XES:'Oil & gas services',IEZ:'Oil equipment & services',XOP:'Oil & gas exploration',IEO:'Oil & gas producers',XBI:'Biotechnology',IBB:'Biotechnology',SOXX:'Semiconductors',SMH:'Semiconductors',KRE:'Regional banks',KBE:'Banks',ITA:'Aerospace & defense',XAR:'Aerospace & defense',XHB:'Homebuilders',ITB:'Home construction',QYLD:'Nasdaq covered calls',XYLD:'S&P 500 covered calls',RYLD:'Russell 2000 covered calls',DBMF:'Managed futures',KMLM:'Systematic trend',REET:'Global REITs',IGF:'Global infrastructure',IEV:'Europe',EWJ:'Japan'};
+const NAMES={IVV:'S&P 500',ACWI:'Global equities',URTH:'Developed markets',IEMG:'Emerging markets',IXUS:'Global ex-US',TLT:'20+Y Treasuries',SHY:'1–3Y Treasuries',IEF:'7–10Y Treasuries',SHV:'0–1Y Treasuries',SGOV:'0–3M Treasuries',BIL:'1–3M T-bills',GLD:'Gold',IAU:'Gold',SLV:'Silver',UUP:'US dollar',HYG:'US high yield',LQD:'US investment grade',AGG:'US aggregate bonds',RSP:'S&P 500 equal weight',QQQ:'Nasdaq-100',QQQE:'Nasdaq-100 equal weight',MTUM:'US momentum',QUAL:'US quality',VLUE:'US value factor',USMV:'US minimum volatility',SIZE:'US size factor',LRGF:'US multifactor',SPHB:'US high beta',HDV:'US high dividend',DGRO:'US dividend growth',DVY:'US select dividend',DLN:'US dividend-weighted',IDV:'Intl dividend',IWF:'Large-cap growth',IWD:'Large-cap value',IWM:'US small caps',IWB:'US large caps',OEF:'S&P 100 mega-cap',RWL:'S&P 500 revenue weight',PRF:'RAFI fundamental US 1000',COWZ:'US cash cows 100',PSP:'Listed private equity',BIZD:'Listed BDCs',XES:'Oil & gas services',IEZ:'Oil equipment & services',XOP:'Oil & gas exploration',IEO:'Oil & gas producers',XBI:'Biotechnology',IBB:'Biotechnology',SOXX:'Semiconductors',SMH:'Semiconductors',KRE:'Regional banks',KBE:'Banks',ITA:'Aerospace & defense',XAR:'Aerospace & defense',XHB:'Homebuilders',ITB:'Home construction',QYLD:'Nasdaq covered calls',XYLD:'S&P 500 covered calls',RYLD:'Russell 2000 covered calls',DBMF:'Managed futures',KMLM:'Systematic trend',REET:'Global REITs',IGF:'Global infrastructure',IEV:'Europe',EWJ:'Japan',EWG:'Germany',EWU:'United Kingdom',MCHI:'China',INDA:'India',EWT:'Taiwan',EWY:'South Korea',EWZ:'Brazil',EWC:'Canada'};
 function nameFor(u){return SECTORS[u.symbol]||NAMES[u.symbol]||(u.fundName||u.benchmark||u.symbol).replace(/^(?:State Street[® ]*|iShares\s+|Invesco\s+|WisdomTree\s+|Global X\s+|VanEck\s+|SPDR[® ]*|KraneShares\s+|abrdn\s+)+/g,'').replace(/[®™℠]/g,'').replace(/\s+(?:ETF|Fund|Trust)\b/g,'').replace(/\s+/g,' ').trim()}
 const STRATEGY_NAMES={CTA:'Systematic futures',WTMF:'Diversified futures',BTAL:'Market-neutral anti-beta',TAIL:'Tail-risk hedge',MNA:'Merger arbitrage',QAI:'Hedge multi-strategy',NTSX:'US efficient core',RPAR:'Risk parity',JEPI:'Active equity income',JEPQ:'Nasdaq equity income',ALLW:'All Weather',AOA:'Global 80/20',AOR:'Global 60/40',AOM:'Global 40/60',WTPI:'Equity put-write'};
-const state={data:null,rows:[],pairs:[],leads:[],leadKey:null,asOf:null,period:'MTD',range:'YTD',leadRange:'3M',view:'overview',query:'',category:'all',strategy:'all',status:'daily',sort:'mtd',direction:-1,limit:45,refreshing:false,stars:new Set()};
+const state={data:null,rows:[],pairs:[],indexPairs:[],leads:[],featured:[],leadKey:null,asOf:null,period:'MTD',range:'YTD',leadRange:'3M',view:'overview',query:'',category:'all',strategy:'all',pairFilter:'all',status:'daily',sort:'mtd',direction:-1,limit:45,refreshing:false,stars:new Set()};
 try{state.stars=new Set(JSON.parse(localStorage.getItem('macro-lens-stars')||'[]').filter(x=>typeof x==='string'))}catch{}
 let chartId=0;
+const RISK_NOTES={DFII10:'10Y US TIPS real yield',T10YIE:'10Y breakeven inflation'};
+function cleanBenchmark(text){
+ return String(text||'').replace(/\s*\((?:Net|USD|comparison; not tracked)\)/gi,'').replace(/\((?:R|TM)\)|SM$/g,'').replace(/;\s*(?:strategy reference|no tracking index)$/i,'').replace(/\s+/g,' ').trim();
+}
+function indexNote(symbol){
+ if(RISK_NOTES[symbol])return RISK_NOTES[symbol];
+ const r=state.rows.find(x=>x.symbol===symbol);
+ const b=cleanBenchmark(r?.benchmark);
+ if(!b||b==='-')return '';
+ return b.length>54?b.replace(/\bIndex$/,'').trim():b;
+}
+function legendParts(it){
+ const sym=it.symbol||'';
+ const rawLabel=it.label||sym;
+ const note=it.note!==undefined?it.note:indexNote(sym);
+ const labelLow=rawLabel.split(' / ')[0].trim().toLowerCase();
+ const sameAsLabel=note&&note.toLowerCase().startsWith(labelLow)&&note.length<=labelLow.length+8;
+ const prefix=sym&&!rawLabel.startsWith(sym)?`<span class="legend-ticker">${escape(sym)}</span> `:'';
+ if(!note||sameAsLabel)return {html:`${prefix}<span class="legend-name">${escape(sameAsLabel?note:rawLabel)}</span>`,title:`${sym?sym+' — ':''}${note||rawLabel}`};
+ return {html:`${prefix}<span class="legend-name">${escape(rawLabel)}</span><span class="legend-sep">·</span><span class="legend-note">${escape(note)}</span>`,title:`${sym?sym+' — ':''}${rawLabel} (${note})`};
+}
 function lineChart(id,items,{range='3M',height=240,raw=false,unit='',shade=false,legend=true,dark=false}={}){
  const el=typeof id==='string'?document.getElementById(id):id;if(!el)return;
  const start=chartStart(state.asOf,range),end=state.asOf;
@@ -46,7 +67,8 @@ function lineChart(id,items,{range='3M',height=240,raw=false,unit='',shade=false
  const shadeDate=[periodStart(state.asOf,state.period),dates[0]].sort().at(-1);
  const shaded=shade&&shadeDate>=dates[0]&&shadeDate<=dates.at(-1)?`<rect x="${x(shadeDate)}" y="${T}" width="${W-R-x(shadeDate)}" height="${ih}" fill="${dark?'#789799':'#eaf0fd'}" opacity="${dark?'.14':'.6'}"/><text x="${Math.min(x(shadeDate)+5,W-41)}" y="${T+10}" fill="${dark?'#b9cfcd':'#8ca4d5'}" font-size="9">${state.period}</text>`:'';
  const paths=data.map((it,i)=>`<polyline data-line="${i}" points="${it.points.map(([d,v])=>`${x(d).toFixed(2)},${y(v).toFixed(2)}`).join(' ')}" fill="none" stroke="${it.color}" stroke-width="${height<180?2.1:2.25}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
- el.innerHTML=`<svg id="${uid}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(data.map(it=>it.label||it.symbol).join(', '))}; ${escape(dates[0])} to ${escape(dates.at(-1))}; ${raw?escape(unit):'Rebased to 100'}"><title>${escape(data.map(it=>it.label||it.symbol).join(' / '))}</title>${shaded}${grid}${baseline}${paths}${axis}<line data-crosshair x1="0" y1="${T}" x2="0" y2="${H-B}" stroke="#9cafcc" stroke-dasharray="3 3" opacity="0"/><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" data-hit/></svg>${legend?`<div class="chart-legend">${data.map((it,i)=>`<button type="button" data-legend="${i}" title="Show or hide series" aria-pressed="true"><i class="legend-dot" style="background:${it.color}"></i>${escape(it.label||it.symbol)}</button>`).join('')}</div>`:''}`;
+ const stacked=data.length===2&&!dark;
+ el.innerHTML=`<svg id="${uid}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(data.map(it=>it.label||it.symbol).join(', '))}; ${escape(dates[0])} to ${escape(dates.at(-1))}; ${raw?escape(unit):'Rebased to 100'}"><title>${escape(data.map(it=>legendParts(it).title).join(' / '))}</title>${shaded}${grid}${baseline}${paths}${axis}<line data-crosshair x1="0" y1="${T}" x2="0" y2="${H-B}" stroke="#9cafcc" stroke-dasharray="3 3" opacity="0"/><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" data-hit/></svg>${legend?`<div class="chart-legend${stacked?' legend-stacked':''}">${data.map((it,i)=>{const lp=legendParts(it);return `<button type="button" data-legend="${i}" title="${escape(lp.title)} (click to toggle)" aria-pressed="true"><i class="legend-dot" style="background:${it.color}"></i>${lp.html}</button>`}).join('')}</div>`:''}`;
  const svg=el.querySelector('svg'),hit=svg.querySelector('[data-hit]'),cross=svg.querySelector('[data-crosshair]');
  const tip=$('#chart-tooltip');
  hit.addEventListener('pointermove',event=>{
@@ -56,7 +78,8 @@ function lineChart(id,items,{range='3M',height=240,raw=false,unit='',shade=false
   cross.setAttribute('x1',x(date));cross.setAttribute('x2',x(date));cross.setAttribute('opacity','1');
   tip.innerHTML=`<strong>${date}${raw?'':' / rebased 100'}</strong>${data.map((it,i)=>{
    const v=it.points.find(p=>p[0]===date)?.[1];
-   return `<div class="tip-line"><span><i class="legend-dot" style="background:${it.color}"></i>${escape(it.label||it.symbol)}</span><b>${number(v,2)}${raw?' '+escape(unit):''}</b></div>`;
+   const sym=it.symbol&&!(it.label||'').startsWith(it.symbol)?`${it.symbol} · `:'';
+   return `<div class="tip-line"><span><i class="legend-dot" style="background:${it.color}"></i>${escape(sym+(it.label||it.symbol))}</span><b>${number(v,2)}${raw?' '+escape(unit):''}</b></div>`;
   }).join('')}`;
   tip.hidden=false;tip.style.left=Math.max(6,Math.min(event.clientX+14,window.innerWidth-tip.offsetWidth-10))+'px';
   tip.style.top=Math.max(6,Math.min(event.clientY+14,window.innerHeight-tip.offsetHeight-10))+'px';
@@ -81,7 +104,10 @@ function reanalyze(){
  state.data.universe=state.data.universe.map(u=>({...u,name:nameFor(u)}));
  state.asOf=getAsOf(state.data.series);state.rows=computeRows(state.data.universe,state.data.series,state.period);
  state.pairs=pairInsights(state.data.series,state.period,state.asOf);
- state.leads=selectLeadSignals(state.pairs);
+ state.indexPairs=homepageIndexPairs(state.data.universe,state.data.series,state.period,state.asOf);
+ const rawLeads=selectLeadSignals(state.indexPairs,4,{minGap:0.5});
+ state.leads=rawLeads.length?rawLeads:selectLeadSignals(state.indexPairs,4);
+ state.featured=selectFeaturedCharts(state.indexPairs,state.leads,6);
 }
 function readURL(){
  const u=new URL(window.location.href),p=u.searchParams;
@@ -111,10 +137,12 @@ function navigate(view,push=true){
 function render(){
  if(!state.asOf)return;
  const ready=state.rows.filter(r=>r.ready),sectors=ready.filter(r=>r.category==='sector_us'),daily=state.rows.filter(r=>r.eligible).length;
+ const rspIvv=alignedPair(state.data.series.RSP,state.data.series.IVV,state.period,state.asOf);
+ const rspGap=rspIvv?.gap;
  $('#asof-top').textContent=`As of ${date(state.asOf)}`;
  $('#coverage-footer').textContent=`${ready.length} / ${daily} comparable instruments`;
  $('#universe-nav-count').textContent=state.rows.length;
- $('#stats').innerHTML=`<div class="stat"><span class="stat-label">S&P 500</span><span class="stat-value ${signClass(state.rows.find(r=>r.symbol==='IVV')?.stats?.return)}">${pct(state.rows.find(r=>r.symbol==='IVV')?.stats?.return)}<small>${state.period}</small></span></div><div class="stat"><span class="stat-label">Sectors positive</span><span class="stat-value">${sectors.filter(r=>r.stats.return>0).length}<small>/ ${sectors.length}</small></span></div><div class="stat"><span class="stat-label">Relative ≥2σ</span><span class="stat-value">${state.pairs.filter(p=>p.score>=2).length}<small>/ ${state.pairs.length} pairs</small></span></div><div class="stat"><span class="stat-label"><i class="coverage-dot"></i>Coverage</span><span class="stat-value">${ready.length}<small>/ ${daily}</small></span></div>`;
+ $('#stats').innerHTML=`<div class="stat"><span class="stat-label">S&P 500</span><span class="stat-value ${signClass(state.rows.find(r=>r.symbol==='IVV')?.stats?.return)}">${pct(state.rows.find(r=>r.symbol==='IVV')?.stats?.return)}<small>${state.period}</small></span></div><div class="stat"><span class="stat-label">Equal vs Cap (RSP–IVV)</span><span class="stat-value ${signClass(rspGap)}">${signed(rspGap)}<small>pp</small></span></div><div class="stat"><span class="stat-label">Sectors positive</span><span class="stat-value">${sectors.filter(r=>r.stats.return>0).length}<small>/ ${sectors.length}</small></span></div><div class="stat"><span class="stat-label">Index spreads ≥2σ</span><span class="stat-value">${state.indexPairs.filter(p=>p.score>=2).length}<small>/ ${state.indexPairs.length}</small></span></div>`;
  $('#benchmark-tape').innerHTML=[['IVV','US equities'],['TLT','US Treasuries'],['GLD','Gold'],['UUP','US dollar'],['VIX','Equity volatility']].map(([s,label])=>{
   const r=state.rows.find(r=>r.symbol===s&&r.eligible),v=s==='VIX'?indicatorChange(state.data.risk.VIX,state.period):null;
   return `<button class="benchmark-item" data-benchmark="${s}"><span><span class="benchmark-name">${label}</span><span class="benchmark-symbol">${s}</span></span><span class="benchmark-return ${s==='VIX'?'':signClass(r?.stats?.return)}">${s==='VIX'?number(v?.value):pct(r?.stats?.return)}<small>${s==='VIX'?'index level':state.period}</small></span></button>`;
@@ -138,24 +166,26 @@ function renderView(){
 }
 function renderLead(){
  const p=state.leads.find(p=>`${p.a}/${p.b}`===state.leadKey)||state.leads[0],story=$('#lead-story');story.hidden=!p;
- $('#lead-count').textContent=`${state.leads.length} themes · ${state.period}`;
- $('#lead-signals').innerHTML=state.leads.map((signal,i)=>`<button class="lead-signal ${p?.a===signal.a&&p?.b===signal.b?'active':''}" data-lead="${i}" aria-pressed="${p?.a===signal.a&&p?.b===signal.b}"><span class="lead-signal-top"><span>${escape(signal.family)}</span><span>${signal.score>=2?'≥2σ move':'Relative deviation'}</span></span><span class="lead-signal-title">${escape(signal.headline)}</span><span class="lead-signal-bottom"><strong>${number(Math.abs(signal.stats.gap),2)}<small> pp</small></strong><span>${number(signal.score,1)}σ <span aria-hidden="true">↗</span></span></span></button>`).join('')||'<div class="chart-empty">No comparable relative signals for this window.</div>';
+ $('#lead-count').textContent=`${state.leads.length} index themes · ${state.period}`;
+ $('#lead-signals').innerHTML=state.leads.map((signal,i)=>`<button class="lead-signal ${p?.a===signal.a&&p?.b===signal.b?'active':''}" data-lead="${i}" aria-pressed="${p?.a===signal.a&&p?.b===signal.b}"><span class="lead-signal-top"><span>${escape(signal.family)}</span><span>${signal.score>=2?'≥2σ move':'Top deviation'}</span></span><span class="lead-signal-title">${escape(signal.headline)}</span><span class="lead-signal-bottom"><strong>${number(Math.abs(signal.stats.gap),2)}<small> pp</small></strong><span>${number(signal.score,1)}σ <span aria-hidden="true">↗</span></span></span></button>`).join('')||'<div class="chart-empty">No comparable index signals for this window.</div>';
  $('#lead-signals').querySelectorAll('[data-lead]').forEach(b=>b.addEventListener('click',()=>{const s=state.leads[Number(b.dataset.lead)];state.leadKey=`${s.a}/${s.b}`;renderLead()}));
  if(!p)return;
  state.leadKey=`${p.a}/${p.b}`;
  const positive=p.stats.gap>=0;
  const winner=positive?p.a:p.b,laggard=positive?p.b:p.a,colors=['#edcb80','#8abed0'];
- $('#lead-eyebrow').textContent=p.score>=2?'Lead relative signal':'Largest relative deviation';
+ $('#lead-eyebrow').textContent=`${p.family} · ${p.score>=2?'Lead cross-index signal':'Largest index deviation'}`;
  $('#lead-period').textContent=state.period;
- $('#lead-title').textContent=positive?p.positive:p.negative;
+ $('#lead-title').textContent=bbgHeadline(p,state.period);
  $('#lead-value').textContent=number(Math.abs(p.stats.gap),2);
- $('#lead-legs').innerHTML=[winner,laggard].map((symbol,i)=>`<div class="lead-leg"><span class="lead-leg-label"><i class="legend-dot" style="background:${colors[i]}"></i>${escape(symbol)} <small>${i?'Laggard':'Leader'}</small></span><strong>${pct(symbol===p.a?p.stats.aReturn:p.stats.bReturn)}</strong><small>${escape(nameFor(state.rows.find(r=>r.symbol===symbol)||{symbol}))}</small></div>`).join('');
+ $('#lead-legs').innerHTML=[winner,laggard].map((symbol,i)=>{const note=indexNote(symbol);const nm=shortName(symbol);const sub=note&&!note.toLowerCase().startsWith(nm.toLowerCase())?`${nm} · ${note}`:(note||nm);return `<div class="lead-leg"><span class="lead-leg-label"><i class="legend-dot" style="background:${colors[i]}"></i>${escape(symbol)} <small>${i?'Laggard':'Leader'}</small></span><strong>${pct(symbol===p.a?p.stats.aReturn:p.stats.bReturn)}</strong><small>${escape(sub)}</small></div>`}).join('');
+ const why=whyItMatters(p,{period:state.period,rows:state.rows,risk:state.data.risk});
+ $('#lead-why').textContent=why;$('#lead-why-box').hidden=!why;
  $('#lead-score').innerHTML=`<span class="lead-score" title="Absolute deviation from the pre-window mean, scaled by relative volatility. Ranking heuristic, not a significance test.">${number(p.score,1)}σ<span>vs prior 63 sessions</span></span>`;
  $('#lead-details').onclick=()=>openPair(p);
  $('#lead-chart-label').textContent=`${winner} / ${laggard} · rebased 100`;
  $('#lead-window').textContent=`${date(p.stats.start,true)} — ${date(p.stats.end,true)}`;
  $$('#lead-ranges button').forEach(b=>{const active=b.dataset.range===state.leadRange;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});
- lineChart('lead-chart',[{symbol:winner,label:nameFor(state.rows.find(r=>r.symbol===winner)||{symbol:winner}),color:colors[0]},{symbol:laggard,label:nameFor(state.rows.find(r=>r.symbol===laggard)||{symbol:laggard}),color:colors[1]}],{range:state.leadRange,height:330,dark:true,shade:true});
+ lineChart('lead-chart',[{symbol:winner,label:shortName(winner),color:colors[0]},{symbol:laggard,label:shortName(laggard),color:colors[1]}],{range:state.leadRange,height:330,dark:true,shade:true});
 }
 function renderHero(){
  $$('#hero-ranges button').forEach(b=>{b.classList.toggle('selected',b.dataset.range===state.range);b.setAttribute('aria-pressed',String(b.dataset.range===state.range))});
@@ -163,16 +193,15 @@ function renderHero(){
 }
 function unusual(){return state.rows.filter(r=>r.ready&&Number.isFinite(r.stats.sigma)).sort((a,b)=>Math.abs(b.stats.sigma)-Math.abs(a.stats.sigma))}
 function sigma(v){return Number.isFinite(v)?`<span class="sigma ${Math.abs(v)>=2?'elevated':''}">${signed(v,1)}σ</span>`:'<span class="sigma">—</span>'}
+function scoreBadge(score){return Number.isFinite(score)?`<span class="sigma ${score>=2?'elevated':''}" title="Absolute relative move vs. prior 63-session baseline">${number(score,1)}σ</span>`:'<span class="sigma">—</span>'}
 function renderMovers(){
  $('#movers-list').innerHTML=unusual().slice(0,8).map(r=>`<button class="mover-row" data-symbol="${r.symbol}" title="${escape(r.name)}"><span class="mover-identity"><span class="mover-symbol">${r.symbol}</span><span class="mover-name">${escape(r.name)}</span></span><span class="mover-return ${signClass(r.stats.return)}">${pct(r.stats.return)}</span>${sigma(r.stats.sigma)}</button>`).join('');
  $('#movers-list').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.symbol)));
 }
 function renderFocus(){
- const selected=state.pairs.filter(p=>!state.leads.some(l=>l.a===p.a&&l.b===p.b)).slice(0,2).map(p=>({kind:'pair',title:p.title,a:p.a,b:p.b,value:p.stats.gap,unit:'pp',score:p.stats.sigma,pair:p}));
- const mover=unusual()[0];
- if(mover){const parents={XES:'XLE',IEZ:'XLE',XOP:'XLE',IEO:'XLE',XBI:'XLV',IBB:'XLV',SOXX:'XLK',SMH:'XLK',KRE:'XLF',KBE:'XLF',QYLD:'QQQ',XYLD:'IVV',RYLD:'IWM'};selected.push({kind:'asset',title:mover.name,a:mover.symbol,b:parents[mover.symbol]||(mover.category==='fixed_income'?'AGG':'ACWI'),value:mover.stats.return,unit:'%',score:mover.stats.sigma,row:mover})}
- $('#insight-cards').innerHTML=selected.map((c,i)=>`<article class="panel focus-card"><div class="focus-card-header"><h3><button class="chart-title-button" data-focus="${i}">${escape(c.title)}</button></h3>${sigma(c.score)}</div><div class="focus-metric"><strong class="${signClass(c.value)}">${signed(c.value)}${c.unit==='%'?'%':''}</strong><span>${c.unit==='pp'?'pp spread':state.period+' return'}</span></div><div id="focus-chart-${i}" class="line-chart"></div><div class="focus-footer"><span>${state.period} ${c.kind==='pair'?'relative move':'unusual move'}</span><span>3M context</span></div></article>`).join('');
- selected.forEach((c,i)=>{lineChart('focus-chart-'+i,[{symbol:c.a,label:c.a},{symbol:c.b,label:c.kind==='asset'?'Ref. '+c.b:c.b}],{range:'3M',height:173});$(`[data-focus="${i}"]`).addEventListener('click',()=>c.kind==='pair'?openPair(c.pair):openDetail(c.a))});
+ const cards=state.featured.slice(0,6);
+ $('#insight-cards').innerHTML=cards.map((p,i)=>`<article class="panel focus-card"><div class="focus-card-top"><span class="focus-pillar">${escape(p.pillar)}</span>${scoreBadge(p.score)}</div><div class="focus-card-header"><h3><button class="chart-title-button" data-focus="${i}">${escape(p.title)}</button></h3></div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp · ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><div id="focus-chart-${i}" class="line-chart"></div><div class="focus-footer"><span title="${escape(p.why||p.note)}">${escape(p.why||p.note)}</span><span>3M</span></div></article>`).join('')||'<div class="chart-empty">No featured index relationships available for this window.</div>';
+ cards.forEach((p,i)=>{lineChart('focus-chart-'+i,[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'3M',height:168,shade:true});$(`[data-focus="${i}"]`).addEventListener('click',()=>openPair(p))});
 }
 function renderRibbon(){
  $('#sector-ribbon').innerHTML=state.rows.filter(r=>r.category==='sector_us'&&r.ready).sort((a,b)=>b.stats.return-a.stats.return).map(r=>`<button class="sector-tile" data-symbol="${r.symbol}"><span>${escape(r.name)}</span><strong class="${signClass(r.stats.return)}">${pct(r.stats.return,1)}</strong><small>${r.symbol}</small></button>`).join('');
@@ -190,9 +219,15 @@ function renderMarkets(){
  }).sort((a,b)=>(b.value??-Infinity)-(a.value??-Infinity)),{unit:'pp'});
  barChart('global-bars',[['ACWI','Global equities'],['URTH','Developed markets'],['IEMG','Emerging markets'],['IEV','Europe'],['EWJ','Japan'],['GLD','Gold'],['IGF','Infrastructure'],['REET','Listed real estate']].map(([symbol,label])=>({symbol,label,value:ready.find(r=>r.symbol===symbol)?.stats.return})).sort((a,b)=>(b.value??-Infinity)-(a.value??-Infinity)));
 }
+const RELATIVE_TABS=[['all','All relationships'],['Factor','Factor'],['Equal weight','Equal weight'],['Sector','Sector'],['Country','Country'],['Dividend','Dividend'],['Style & macro','Style & cross-asset'],['Strategy','Strategies']];
 function renderPairs(){
- $('#pair-grid').innerHTML=state.pairs.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><h2><button class="chart-title-button" data-pair="${i}">${escape(p.title)}</button></h2>${sigma(p.stats.sigma)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span></div><div class="line-chart" id="pair-chart-${i}"></div></article>`).join('');
- state.pairs.forEach((p,i)=>{lineChart('pair-chart-'+i,[{symbol:p.a,label:p.a},{symbol:p.b,label:p.b}],{range:'3M',height:190});$(`[data-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
+ const match=p=>state.pairFilter==='all'||(state.pairFilter==='Style & macro'?['Style & size','Cross-asset'].includes(p.pillar):p.pillar===state.pairFilter);
+ const shown=state.pairs.filter(match);
+ $('#relative-count').textContent=`${shown.length} of ${state.pairs.length} relative pairs · ${state.period}`;
+ $('#relative-filters').innerHTML=RELATIVE_TABS.map(([id,label])=>`<button data-pair-filter="${escape(id)}" aria-pressed="${id===state.pairFilter}" class="${id===state.pairFilter?'selected':''}">${escape(label)}</button>`).join('');
+ $('#relative-filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.pairFilter=b.dataset.pairFilter;renderPairs()}));
+ $('#pair-grid').innerHTML=shown.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><div><span class="pair-pillar">${escape(p.pillar)}</span><h2><button class="chart-title-button" data-pair="${i}">${escape(p.title)}</button></h2></div>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><div class="line-chart" id="pair-chart-${i}"></div></article>`).join('');
+ shown.forEach((p,i)=>{lineChart('pair-chart-'+i,[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'3M',height:190});$(`[data-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
 }
 function renderStrategies(){
  const all=state.rows.filter(r=>r.eligible&&r.strategyGroup),groups=[...new Set(all.map(r=>r.strategyGroup))];
@@ -207,7 +242,7 @@ function renderStrategies(){
  $('#strategy-grid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.strategySymbol)));
  const strategySymbols=new Set(shown.map(r=>r.symbol));
  const pairs=selectLeadSignals(state.pairs.filter(p=>strategySymbols.has(p.a)),4);
- $('#strategy-pairs').innerHTML=pairs.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><h2><button class="chart-title-button" data-strategy-pair="${i}">${escape(p.title)}</button></h2>${sigma(p.stats.sigma)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span></div><div class="line-chart" id="strategy-chart-${i}"></div></article>`).join('')||'<div class="chart-empty">No comparable strategy pair for this window.</div>';
+ $('#strategy-pairs').innerHTML=pairs.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><h2><button class="chart-title-button" data-strategy-pair="${i}">${escape(p.title)}</button></h2>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span></div><div class="line-chart" id="strategy-chart-${i}"></div></article>`).join('')||'<div class="chart-empty">No comparable strategy pair for this window.</div>';
  pairs.forEach((p,i)=>{lineChart('strategy-chart-'+i,[{symbol:p.a,label:p.a},{symbol:p.b,label:p.b}],{range:'3M',height:190});$(`[data-strategy-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
  $('#strategy-references').innerHTML=state.rows.filter(r=>r.category==='hedge_fund_benchmark').map(r=>`<div class="private-ref"><a href="${safeUrl(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(r.benchmark)} ↗</a><small>Reference only</small></div>`).join('');
 }
@@ -253,8 +288,10 @@ function openRecord(id){
  $('#detail-dialog').showModal();
 }
 function openPair(p){
- $('#detail-content').innerHTML=`<div class="detail-heading"><h2>${escape(p.title)}</h2></div><p class="detail-subtitle">Common dates / USD ETF returns</p><div class="detail-returns"><div><label>${p.a} / ${state.period}</label><strong class="${signClass(p.stats.aReturn)}">${pct(p.stats.aReturn)}</strong></div><div><label>${p.b} / ${state.period}</label><strong class="${signClass(p.stats.bReturn)}">${pct(p.stats.bReturn)}</strong></div><div><label>Return spread</label><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)} pp</strong></div></div><div id="detail-chart" class="line-chart"></div><p class="context-note">${escape(p.note)}</p><details class="detail-notes"><summary>Calculation</summary><p>${date(p.stats.start)} to ${date(p.stats.end)}. Prior-mean-adjusted relative move: ${signed(p.stats.sigma)}σ. Up to 63 pre-window observations; not a significance test.</p></details><div class="detail-source"><a href="https://finance.yahoo.com/quote/${p.a}/history/" target="_blank" rel="noopener noreferrer">${p.a} history ↗</a><a href="https://finance.yahoo.com/quote/${p.b}/history/" target="_blank" rel="noopener noreferrer">${p.b} history ↗</a></div>`;
- lineChart('detail-chart',[{symbol:p.a,label:p.a},{symbol:p.b,label:p.b}],{range:'6M',height:290,shade:true});$('#detail-dialog').showModal();
+ const why=p.scope==='index'?whyItMatters(p,{period:state.period,rows:state.rows,risk:state.data.risk}):'';
+ const headline=p.scope==='index'?bbgHeadline(p,state.period):p.title;
+ $('#detail-content').innerHTML=`<div class="detail-heading"><h2>${escape(headline)}</h2></div><p class="detail-subtitle">${escape(p.pillar?p.pillar+' · ':'')}${escape(p.title)} · Common dates / USD ETF returns</p><div class="detail-returns"><div><label>${p.a} / ${state.period}</label><strong class="${signClass(p.stats.aReturn)}">${pct(p.stats.aReturn)}</strong></div><div><label>${p.b} / ${state.period}</label><strong class="${signClass(p.stats.bReturn)}">${pct(p.stats.bReturn)}</strong></div><div><label>Return spread</label><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)} pp</strong></div></div><div id="detail-chart" class="line-chart"></div>${why?`<div class="dialog-why"><span class="dialog-why-label">Why it matters</span><p>${escape(why)}</p></div>`:''}<p class="context-note">${escape(p.note)}</p><details class="detail-notes"><summary>Calculation</summary><p>${date(p.stats.start)} to ${date(p.stats.end)}. Prior-mean-adjusted relative move: ${signed(p.stats.sigma)}σ. Up to 63 pre-window observations; not a significance test.</p></details><div class="detail-source"><a href="https://finance.yahoo.com/quote/${p.a}/history/" target="_blank" rel="noopener noreferrer">${p.a} history ↗</a><a href="https://finance.yahoo.com/quote/${p.b}/history/" target="_blank" rel="noopener noreferrer">${p.b} history ↗</a></div>`;
+ lineChart('detail-chart',[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'6M',height:290,shade:true});$('#detail-dialog').showModal();
 }
 let refreshController;
 async function refreshData({automatic=false}={}){
@@ -267,31 +304,56 @@ async function refreshData({automatic=false}={}){
  $('#cancel-refresh').hidden=false;$('#refresh-details').hidden=true;$('#refresh-details').open=false;
  summary.textContent='Checking latest completed closes…';progress.hidden=false;progress.value=0;
  try{sessionStorage.setItem('macro-last-attempt',String(Date.now()))}catch{}
- const jobs=[...state.data.universe.filter(r=>r.eligible).map(r=>({symbol:r.symbol,kind:'series'})),...Object.keys(state.data.risk).map(symbol=>({symbol,kind:'risk'}))];
+ const CORE_REFRESH=new Set(['IVV','RSP','QQQ','QQQE','RWL','PRF','COWZ','OEF','MTUM','QUAL','VLUE','USMV','SIZE','SPHB','HDV','DGRO','DVY','DLN','IDV','IWF','IWD','IWM','IWB','IJR','XLB','XLC','XLE','XLF','XLI','XLK','XLP','XLRE','XLU','XLV','XLY','URTH','IEMG','IXUS','EFA','IEV','EWJ','EWG','EWU','MCHI','INDA','EWT','EWY','EWZ','EWC','EWA','ACWI','TLT','SHY','IEF','HYG','LQD','GLD','UUP']);
+ const etfJobs=state.data.universe.filter(r=>r.eligible).sort((a,b)=>Number(CORE_REFRESH.has(b.symbol))-Number(CORE_REFRESH.has(a.symbol))).map(r=>({symbol:r.symbol,kind:'series'}));
+ const jobs=[...etfJobs,...Object.keys(state.data.risk).map(symbol=>({symbol,kind:'risk'}))];
  // Commit all accepted histories together; cancellation leaves the displayed snapshot intact.
- const staged={series:{...state.data.series},risk:{...state.data.risk}},issues=[];
+ const staged={series:{...state.data.series},risk:{...state.data.risk}},issues=[],failedJobs=[];
  let i=0,done=0,checked=0,newCloses=0,revised=0,cached=0;
  progress.max=jobs.length;$('#refresh-counter').textContent=`0 / ${jobs.length}`;
+ const fetchOne=async(job)=>{
+  const previous=state.data[job.kind][job.symbol];
+  const r=await fetch(`/api/history?symbol=${encodeURIComponent(job.symbol)}&kind=${job.kind}`,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(28000)])});
+  if(!r.ok)throw Error(`HTTP ${r.status}`);const v=await r.json();
+  if(!v.points?.length||v.fallback||v.quality!=='ok')throw Error(v.refreshError||'Source history unavailable');
+  if(previous?.asOf&&v.asOf<previous.asOf)throw Error('Source is older than the displayed history');
+  staged[job.kind][job.symbol]=v;checked++;if(v.cacheStatus==='hit')cached++;
+  if(!previous?.asOf||v.asOf>previous.asOf)newCloses++;
+  else if(JSON.stringify(v.points)!==JSON.stringify(previous.points))revised++;
+ };
  const run=async()=>{while(i<jobs.length&&!controller.signal.aborted){
-  const job=jobs[i++],previous=state.data[job.kind][job.symbol];
+  const job=jobs[i++];
   try{
-   const r=await fetch(`/api/history?symbol=${encodeURIComponent(job.symbol)}&kind=${job.kind}`,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(28000)])});
-   if(!r.ok)throw Error(`HTTP ${r.status}`);const v=await r.json();
-   if(!v.points?.length||v.fallback||v.quality!=='ok')throw Error(v.refreshError||'Source history unavailable');
-   if(previous?.asOf&&v.asOf<previous.asOf)throw Error('Source is older than the displayed history');
-   staged[job.kind][job.symbol]=v;checked++;if(v.cacheStatus==='hit')cached++;
-   if(!previous?.asOf||v.asOf>previous.asOf)newCloses++;
-   else if(JSON.stringify(v.points)!==JSON.stringify(previous.points))revised++;
+   await fetchOne(job);
   }catch(error){
    if(controller.signal.aborted)break;
-   issues.push(`${job.symbol}: ${String(error.message).slice(0,120)}. Retained ${previous?.asOf||'unavailable'}.`);
+   failedJobs.push(job);
   }
   done++;progress.value=done;$('#refresh-counter').textContent=`${done} / ${jobs.length}`;
   if(done%25===0)summary.textContent=`Checking latest completed closes… ${Math.round(done/jobs.length*100)}%`;
  }};
  try{
-  await Promise.all(Array.from({length:5},run));
+  await Promise.all(Array.from({length:3},run));
+  if(failedJobs.length&&!controller.signal.aborted){
+   await new Promise(r=>setTimeout(r,350));
+   let ri=0;
+   const retryWorker=async()=>{while(ri<failedJobs.length&&!controller.signal.aborted){
+    const job=failedJobs[ri++],previous=state.data[job.kind][job.symbol];
+    try{await fetchOne(job)}catch(error){
+     if(controller.signal.aborted)break;
+     issues.push(`${job.symbol}: ${String(error.message).slice(0,120)}. Retained ${previous?.asOf||'unavailable'}.`);
+    }
+   }};
+   await Promise.all(Array.from({length:2},retryWorker));
+  }
   if(controller.signal.aborted){summary.textContent='Check cancelled. Previous snapshot retained.';return}
+  const nextAsOf=getAsOf(staged.series);
+  if(nextAsOf&&state.asOf&&nextAsOf>state.asOf&&(staged.series.IVV?.asOf!==nextAsOf||issues.length>25)){
+   summary.textContent=`Upstream rate-limited (${issues.length} sources blocked); retained synchronized ${date(state.asOf)} snapshot`;
+   $('#refresh-detail-text').textContent=[`${checked} newer responses held back to avoid mixing mismatched trading days.`,...issues].join('\n');
+   $('#refresh-details').hidden=false;
+   return;
+  }
   summary.textContent='Recalculating signals…';
   state.data={...state.data,...staged,lastCheckedAt:new Date().toISOString()};
   reanalyze();render();try{localStorage.setItem('macro-lens-snapshot',JSON.stringify(state.data))}catch{}

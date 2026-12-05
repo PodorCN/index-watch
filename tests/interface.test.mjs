@@ -31,16 +31,23 @@ test('English research workspace preserves charts, filters, periods and instrume
  assert.equal(window.macroLens.state.ready,seed.universe.filter(r=>r.eligible).length);
  assert.equal(document.querySelectorAll('#stats .stat').length,4);
  assert.equal(document.querySelectorAll('#movers-list .mover-row').length,8);
- assert.equal(document.querySelectorAll('#insight-cards .focus-card').length,3);
+ assert.equal(document.querySelectorAll('#insight-cards .focus-card').length,6);
  assert.equal(document.querySelectorAll('#sector-ribbon .sector-tile').length,11);
  assert.ok(document.querySelector('#macro-chart polyline'));
- const lead=analytics.selectLeadSignals(analytics.pairInsights(seed.series,'MTD'))[0];
- assert.equal(document.querySelector('#lead-title').textContent,lead.stats.gap>=0?lead.positive:lead.negative);
+ const lead=analytics.selectLeadSignals(analytics.homepageIndexPairs(seed.universe,seed.series,'MTD'),4,{minGap:0.5})[0];
+ assert.equal(document.querySelector('#lead-title').textContent,analytics.bbgHeadline(lead,'MTD'));
  assert.equal(document.querySelector('#lead-value').textContent,analytics.number(Math.abs(lead.stats.gap),2));
+ assert.ok(document.querySelector('#lead-why').textContent.length>50);
  assert.equal(document.querySelectorAll('#lead-chart polyline').length,2);
  assert.doesNotMatch(document.querySelector('#insight-cards').textContent,new RegExp(lead.title));
+ const cardPillars=[...document.querySelectorAll('#insight-cards .focus-pillar')].map(el=>el.textContent);
+ for(const req of ['Factor','Equal weight','Sector','Country','Dividend'])assert.ok(cardPillars.includes(req),`Missing ${req} featured chart`);
+ assert.match(document.querySelector('#lead-chart .chart-legend').textContent,/MSCI India Index/);
+ assert.match(document.querySelector('#insight-cards').textContent,/S&P 500 Equal Weight Index/);
+ assert.match(document.querySelector('#insight-cards').textContent,/MSCI USA Momentum SR Variant Index/);
  document.querySelector('#lead-details').click();
  assert.match(document.querySelector('#detail-content').textContent,/Return spread/);
+ assert.match(document.querySelector('#detail-content').textContent,/Why it matters/);
  document.querySelector('#detail-dialog [data-close]').click();
  document.querySelector('a[href="#markets"]').click();
  assert.equal(window.macroLens.state.view,'markets');
@@ -51,6 +58,10 @@ test('English research workspace preserves charts, filters, periods and instrume
  document.querySelector('a[href="#rates"]').click();
  for(const id of ['yield-chart','credit-chart','vix-chart','inflation-chart'])assert.ok(document.querySelector('#'+id+' polyline'));
  document.querySelector('a[href="#relative"]').click();
+ assert.equal(document.querySelectorAll('#pair-grid .pair-panel').length,analytics.PAIRS.length);
+ document.querySelector('[data-pair-filter="Factor"]').click();
+ assert.equal(document.querySelectorAll('#pair-grid .pair-panel').length,analytics.PAIRS.filter(p=>p.pillar==='Factor').length);
+ document.querySelector('[data-pair-filter="all"]').click();
  assert.equal(document.querySelectorAll('#pair-grid .pair-panel').length,analytics.PAIRS.length);
  document.querySelector('[data-pair="0"]').click();
  assert.ok(document.querySelector('#detail-dialog').hasAttribute('open'));
@@ -123,20 +134,23 @@ test('Universe links restore period and search without showing the overview',asy
 
 test('Four distinct lead signals switch the detailed chart and refresh their ranking with the return window',async()=>{
  const {document,window,seed}=await harness();
- const expected=analytics.selectLeadSignals(analytics.pairInsights(seed.series,'MTD'));
+ const expected=analytics.selectLeadSignals(analytics.homepageIndexPairs(seed.universe,seed.series,'MTD'),4,{minGap:0.5});
  assert.equal(document.querySelectorAll('[data-lead]').length,4);
  assert.equal(document.querySelectorAll('[data-lead][aria-pressed="true"]').length,1);
  const initialChartLabel=document.querySelector('#lead-chart svg').getAttribute('aria-label');
+ const initialWhy=document.querySelector('#lead-why').textContent;
  document.querySelector('[data-lead="2"]').click();
- assert.equal(document.querySelector('#lead-title').textContent,expected[2].headline);
+ assert.equal(document.querySelector('#lead-title').textContent,analytics.bbgHeadline(expected[2],'MTD'));
  assert.equal(document.querySelector('#lead-value').textContent,analytics.number(Math.abs(expected[2].stats.gap),2));
+ assert.notEqual(document.querySelector('#lead-why').textContent,initialWhy);
  assert.notEqual(document.querySelector('#lead-chart svg').getAttribute('aria-label'),initialChartLabel);
  document.querySelector('#lead-details').click();assert.match(document.querySelector('#detail-content').textContent,new RegExp(expected[2].title));
  document.querySelector('#detail-dialog [data-close]').click();
  document.querySelector('[data-period="YTD"]').click();
- const ytd=analytics.selectLeadSignals(analytics.pairInsights(seed.series,'YTD'));
- assert.equal(window.macroLens.state.period,'YTD');assert.equal(document.querySelector('#lead-title').textContent,ytd[0].headline);
+ const ytd=analytics.selectLeadSignals(analytics.homepageIndexPairs(seed.universe,seed.series,'YTD'),4,{minGap:0.5});
+ assert.equal(window.macroLens.state.period,'YTD');assert.equal(document.querySelector('#lead-title').textContent,analytics.bbgHeadline(ytd[0],'YTD'));
  assert.equal(document.querySelectorAll('[data-lead]').length,4);
+ assert.equal(document.querySelectorAll('#insight-cards .focus-card').length,6);
  for(const signal of ytd)assert.ok(![...document.querySelectorAll('.focus-card h3')].some(h=>h.textContent===signal.title));
 });
 
