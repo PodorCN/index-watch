@@ -1,4 +1,4 @@
-import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,strategyPairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=8';
+import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,strategyPairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=9';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -169,7 +169,7 @@ function renderView(){
 function renderRegime(){
  const r=state.regime;if(!r)return;
  $('#regime-tone').textContent=r.label;$('#regime-tone').dataset.tone=r.tone;
- $('#regime-summary').textContent=r.summary;
+ $('#regime-summary').textContent=r.summary;$('#regime-tone').title=r.summary;
  $('#regime-note').textContent=`${r.period} return spreads · neutral within ±${number(r.threshold,1)} pp`;
  $('#regime-gauges').innerHTML=r.gauges.map((g,i)=>`<button class="regime-gauge" data-gauge="${i}" data-state="${g.state}" data-tone="${g.state=='na'?'na':g.state==='neutral'?'neutral':g.risk?(g.tone>0?'on':'off'):'info'}" ${g.stats?'':'disabled'} title="${escape(shortName(g.a))} minus ${escape(shortName(g.b))}, ${r.period}"><span class="regime-label">${escape(g.label)}</span><strong class="regime-verdict">${escape(g.verdict)}</strong><span class="regime-foot"><span>${escape(g.a)} vs ${escape(g.b)}</span><span class="regime-gap ${signClass(g.stats?.gap)}">${g.stats?signed(g.stats.gap):'—'} pp</span></span></button>`).join('');
  $('#regime-gauges').querySelectorAll('[data-gauge]').forEach(b=>b.addEventListener('click',()=>{const g=r.gauges[Number(b.dataset.gauge)];if(g.stats)openPair({...g,scope:'regime',pillar:'Market read',title:`${shortName(g.a)} vs ${shortName(g.b)}`,note:`${g.label}: ${g.a} minus ${g.b} return spread on common dates. Neutral within ±${number(r.threshold,1)} pp for ${r.period}.`,score:Math.abs(g.stats.sigma??0)})}));
@@ -373,6 +373,7 @@ async function refreshData({automatic=false}={}){
   summary.textContent=`${outcome} · ${checked} checked${issues.length?` · ${issues.length} snapshots retained`:''}`;
   $('#refresh-detail-text').textContent=[`${cached} responses from the shared 30-minute cache. ${revised} same-date histories revised.`,...issues].join('\n');
   $('#refresh-details').hidden=false;
+  if(automatic&&!issues.length)setTimeout(()=>{if(!state.refreshing&&!$('#refresh-details').open)$('#update-message').hidden=true},6000);
  }catch{
   summary.textContent='Check could not finish. Select Refresh to retry.';
  }finally{

@@ -229,7 +229,7 @@ export function signalRead(p){
 export const REGIME_THRESHOLDS={WTD:0.3,MTD:0.6,YTD:1.5};
 const REGIME_GAUGES=[
  {id:'risk',label:'Risk appetite',a:'SPHB',b:'USMV',pos:'Risk-on',neg:'Risk-off',risk:1},
- {id:'cyclical',label:'Cyclicals vs defensives',a:'XLY',b:'XLP',pos:'Cyclicals lead',neg:'Defensives lead',risk:1},
+ {id:'cyclical',label:'Cyclicals vs defensives',short:'Cyclicals',a:'XLY',b:'XLP',pos:'Cyclicals lead',neg:'Defensives lead',risk:1},
  {id:'credit',label:'Credit',a:'HYG',b:'LQD',pos:'Taking credit risk',neg:'Credit caution',risk:1},
  {id:'havens',label:'Safe havens',a:'GLD',b:'IVV',pos:'Gold beats stocks',neg:'Stocks beat gold',risk:-1},
  {id:'breadth',label:'Breadth',a:'RSP',b:'IVV',pos:'Broadening',neg:'Mega-cap led'},
