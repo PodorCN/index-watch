@@ -272,6 +272,26 @@ function evaluatePairs(defs,series,period='MTD',asOf=getAsOf(series)){
   .map(p=>({...p,score:Math.abs(p.stats.sigma??0),headline:p.stats.gap>=0?p.positive:p.negative}))
   .sort((a,b)=>b.score-a.score);
 }
+// Strategy-vs-benchmark comparisons: shown only on the Strategies reference page,
+// never in the Market read, lead signals, featured charts or Relative pairs.
+export const STRATEGY_PAIRS=[
+ {a:'DBMF',b:'IVV',scope:'strategy',pillar:'Strategy',theme:'Trend',title:'Managed futures vs equities',positive:'Managed futures outperform',negative:'Equities outperform managed futures',note:'DBMF is an active strategy; it does not replicate the SG CTA Index.'},
+ {a:'KMLM',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Trend',title:'Systematic trend vs 60/40',positive:'Systematic trend leads 60/40',negative:'60/40 leads systematic trend',note:'KMLM tracks the KFA MLM Index. AOR is a global 60/40 allocation proxy; exposures and risk levels differ.'},
+ {a:'CTA',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Trend',title:'Managed futures vs 60/40',positive:'Managed futures lead 60/40',negative:'60/40 leads managed futures',note:'CTA is an active futures strategy. This allocation comparison does not isolate manager skill.'},
+ {a:'QYLD',b:'QQQ',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'Nasdaq buy-write vs Nasdaq-100',positive:'Nasdaq buy-write leads',negative:'Nasdaq-100 leads buy-write',note:'Adjusted-close total returns include distributions. Option premia, upside limits and different fees affect the spread.'},
+ {a:'XYLD',b:'IVV',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'S&P buy-write vs S&P 500',positive:'S&P buy-write leads',negative:'S&P 500 leads buy-write',note:'XYLD tracks a buy-write index, while IVV tracks equities. The spread is not distribution yield.'},
+ {a:'JEPI',b:'IVV',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'Active equity income vs S&P 500',positive:'Active equity income leads',negative:'S&P 500 leads active income',note:'JEPI combines active stock selection and option-related income. It is not a mechanical covered-call index tracker.'},
+ {a:'JEPQ',b:'QQQ',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'Nasdaq income vs Nasdaq-100',positive:'Nasdaq income leads',negative:'Nasdaq-100 leads income',note:'JEPQ is actively managed. Equity selection, option exposure and fees all affect the total-return difference.'},
+ {a:'BTAL',b:'SGOV',scope:'strategy',pillar:'Strategy',theme:'Defensive',title:'Anti-beta vs T-bills',positive:'Anti-beta leads T-bills',negative:'T-bills lead anti-beta',note:'BTAL holds a long-low-beta, short-high-beta strategy. Cash is an opportunity-cost comparison, not a risk-matched benchmark.'},
+ {a:'TAIL',b:'IEF',scope:'strategy',pillar:'Strategy',theme:'Defensive',title:'Tail hedge vs Treasuries',positive:'Tail hedge leads Treasuries',negative:'Treasuries lead tail hedge',note:'TAIL holds puts and Treasuries. IEF has different duration; the spread does not isolate option payoff or hedging efficacy.'},
+ {a:'MNA',b:'SGOV',scope:'strategy',pillar:'Strategy',theme:'Arbitrage',title:'Merger arbitrage vs T-bills',positive:'Merger arbitrage leads T-bills',negative:'T-bills lead merger arbitrage',note:'MNA tracks a merger-arbitrage index. Deal risk and liquidity differ from T-bills; the spread is not risk-free alpha.'},
+ {a:'QAI',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Multi-strategy',title:'Multi-strategy vs 60/40',positive:'Multi-strategy leads 60/40',negative:'60/40 leads multi-strategy',note:'QAI is a liquid replication index ETF, not an HFRI tracker. Equity beta and duration differ from AOR.'},
+ {a:'RPAR',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Allocation',title:'Risk parity vs 60/40',positive:'Risk parity leads 60/40',negative:'60/40 leads risk parity',note:'Risk parity and capital-weighted 60/40 have different asset mix, duration and leverage.'},
+ {a:'NTSX',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Allocation',title:'Efficient core vs 60/40',positive:'Efficient core leads 60/40',negative:'60/40 leads efficient core',note:'NTSX uses US equities and Treasury futures; AOR is global. Geography, leverage and duration all affect this allocation comparison.'}
+];
+export function strategyPairInsights(series,period='MTD',asOf=getAsOf(series)){
+ return evaluatePairs(STRATEGY_PAIRS,series,period,asOf);
+}
 export function pairInsights(series,period='MTD',asOf=getAsOf(series)){
  return evaluatePairs(PAIRS,series,period,asOf);
 }

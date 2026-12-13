@@ -1,4 +1,4 @@
-import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=7';
+import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,strategyPairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=8';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -104,6 +104,7 @@ function reanalyze(){
  state.data.universe=state.data.universe.map(u=>({...u,name:nameFor(u)}));
  state.asOf=getAsOf(state.data.series);state.rows=computeRows(state.data.universe,state.data.series,state.period);
  state.pairs=pairInsights(state.data.series,state.period,state.asOf);
+ state.strategyPairs=strategyPairInsights(state.data.series,state.period,state.asOf);
  state.indexPairs=homepageIndexPairs(state.data.universe,state.data.series,state.period,state.asOf);
  const rawLeads=selectLeadSignals(state.indexPairs,4,{minGap:0.5});
  state.leads=rawLeads.length?rawLeads:selectLeadSignals(state.indexPairs,4);
@@ -250,6 +251,11 @@ function renderStrategies(){
   return `<article class="panel strategy-panel"><div class="panel-header"><h2>${escape(g)}</h2><span class="panel-meta">${rows.length} ETFs</span></div><div class="strategy-columns"><span>Instrument</span><span>WTD</span><span>MTD</span><span>YTD</span></div>${rows.map(r=>`<button class="strategy-row" data-strategy-symbol="${r.symbol}"><span class="strategy-identity"><b>${r.symbol}</b><span>${escape(STRATEGY_NAMES[r.symbol]||r.name)}</span><small>${r.relationship.startsWith('issuer_declared_tracking')?'Index ETF':'Active ETF'} · ${date(r.asOf,true)}${r.ready?'':' · '+escape(statusLabel(r))}</small></span>${['wtd','mtd','ytd'].map(k=>`<span class="${signClass(r[k])}">${pct(r[k],1)}</span>`).join('')}</button>`).join('')}</article>`;
  }).join('');
  $('#strategy-grid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.strategySymbol)));
+ const strategySymbols=new Set(shown.map(r=>r.symbol));
+ const pairs=(state.strategyPairs||[]).filter(p=>strategySymbols.has(p.a));
+ $('#strategy-pairs-count').textContent=`${pairs.length} comparisons · sorted by unusualness`;
+ $('#strategy-pairs').innerHTML=pairs.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><div><span class="pair-pillar">${escape(p.theme)}</span><h2><button class="chart-title-button" data-strategy-pair="${i}">${escape(p.title)}</button></h2></div>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><p class="pair-read">${escape(p.note)}</p><div class="line-chart" id="strategy-chart-${i}"></div></article>`).join('')||'<div class="chart-empty">No comparable strategy pair for this window.</div>';
+ pairs.forEach((p,i)=>{lineChart('strategy-chart-'+i,[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'3M',height:190});$(`[data-strategy-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
  $('#strategy-references').innerHTML=state.rows.filter(r=>r.category==='hedge_fund_benchmark').map(r=>`<div class="private-ref"><a href="${safeUrl(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(r.benchmark)} ↗</a><small>Reference only</small></div>`).join('');
 }
 function renderRisk(){

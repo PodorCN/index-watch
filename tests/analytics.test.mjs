@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {periodStart,periodStats,alignedPair,computeRows,expectedCloseDate,indicatorChange,selectLeadSignals,pairInsights,homepageIndexPairs,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,REGIME_THRESHOLDS,PAIRS} from '../worker/analytics.mjs';
+import {periodStart,periodStats,alignedPair,computeRows,expectedCloseDate,indicatorChange,selectLeadSignals,pairInsights,homepageIndexPairs,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,REGIME_THRESHOLDS,PAIRS,STRATEGY_PAIRS,strategyPairInsights} from '../worker/analytics.mjs';
 
 test('Weekly and monthly bases precede the window, including year boundaries',()=>{
  assert.equal(periodStart('2026-11-05','WTD'),'2026-11-02');
@@ -95,6 +95,8 @@ test('Strategy prices, references and lead selection remain valid across all thr
 test('Every index relationship has a direction-specific reading; strategy pairs are gone',()=>{
  const s=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url)));
  assert.ok(PAIRS.every(p=>p.scope==='index'));
+ assert.equal(STRATEGY_PAIRS.length,13);assert.ok(STRATEGY_PAIRS.every(p=>p.scope==='strategy'));
+ for(const period of ['WTD','MTD','YTD'])assert.ok(strategyPairInsights(s.series,period).length>=10);
  for(const p of PAIRS){
   const up=signalRead({...p,stats:{gap:1}}),down=signalRead({...p,stats:{gap:-1}});
   assert.ok(up.length>15&&down.length>15&&up!==down,`${p.a}/${p.b} needs both readings`);

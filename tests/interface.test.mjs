@@ -154,8 +154,8 @@ test('Four distinct lead signals switch the detailed chart and refresh their ran
  for(const signal of ytd)assert.ok(![...document.querySelectorAll('.focus-card h3')].some(h=>h.textContent===signal.title));
 });
 
-test('Strategies stay as a reference page, outside signals, with filters and shareable links',async()=>{
- const {document,window,location}=await harness();
+test('Strategies stay as a reference page, outside signals, with filters, comparisons and shareable links',async()=>{
+ const {document,window,location,seed}=await harness();
  assert.doesNotMatch(document.querySelector('#regime-gauges').textContent,/JEPI|XYLD|QYLD|DBMF/);
  assert.doesNotMatch(document.querySelector('#lead-signals').textContent,/buy-write|Managed futures/i);
  document.querySelector('a[href="#relative"]').click();
@@ -167,10 +167,16 @@ test('Strategies stay as a reference page, outside signals, with filters and sha
  assert.match(document.querySelector('#strategies .reference-banner').textContent,/Reference only/);
  assert.equal(document.querySelectorAll('.strategy-row').length,20);
  assert.equal(document.querySelectorAll('.strategy-panel').length,6);
- assert.equal(document.querySelector('#strategy-pairs'),null);
+ assert.equal(document.querySelectorAll('#strategy-pairs .pair-panel').length,analytics.strategyPairInsights(seed.series,'MTD').length);
+ assert.ok(document.querySelectorAll('#strategy-pairs .pair-panel').length>=10);
+ assert.equal(document.querySelectorAll('#strategy-pairs polyline').length,2*document.querySelectorAll('#strategy-pairs .pair-panel').length);
+ document.querySelector('[data-strategy-pair="0"]').click();
+ assert.match(document.querySelector('#detail-content').textContent,/not a significance test/);
+ document.querySelector('#detail-dialog [data-close]').click();
  document.querySelector('[data-strategy="Options & income"]').click();
  assert.equal(document.querySelectorAll('.strategy-row').length,6);
  assert.equal(location.searchParams.get('strategy'),'Options & income');
+ assert.equal(document.querySelectorAll('#strategy-pairs .pair-panel').length,4);
  document.querySelector('[data-strategy-symbol="JEPI"]').click();
  assert.match(document.querySelector('#detail-content').textContent,/Comparison benchmark, not a replication target/);
  document.querySelector('#detail-dialog [data-close]').click();
