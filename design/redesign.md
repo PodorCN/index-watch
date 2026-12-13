@@ -6,7 +6,9 @@ Visual order:
 1. Four lead selectors cover distinct themes across 22 relative comparisons, sorted by absolute pre-window-adjusted sigma. One navy panel expands the selected comparison; the largest deviation is selected initially. Directional headline, unsigned leader-minus-laggard spread in pp, both returns and one two-series chart.
 2. Quiet summary line, followed by cross-asset context and the full unusual-mover list.
 3. The next two comparisons outside the four leads and the largest individual move, followed by sector breadth.
-4. Markets, relative, strategies, rates and the full instrument universe remain separate navigable views.
+4. Markets, relative, rates and the full instrument universe remain separate views, reached from a left sidebar that can be hidden (button or `[` key; remembered per browser; a drawer on narrow screens).
+
+Market read (top of the brief): six plain-language regime gauges, each one ETF return spread: risk appetite (SPHB vs USMV), cyclicals vs defensives (XLY vs XLP), credit (HYG vs LQD), safe havens (GLD vs IVV), breadth (RSP vs IVV) and style (IWF vs IWD). A spread within ±0.3/0.6/1.5 pp (WTD/MTD/YTD) reads as neutral. The first four set the overall tone: risk-on or risk-off needs a two-gauge majority, otherwise mixed. Every index relationship also carries a direction-specific "What it signals" line: conventional practitioner shorthand, not a causal claim.
 
 Palette: warm canvas #f5f4f0, ink #172b3d, navy #152d3c, gold #edcb80.
 Newsreader gives the lead headline a distinct research-publication voice. IBM Plex Sans handles the interface; IBM Plex Mono handles numbers. Secondary panels have light borders and small corner radii.
@@ -17,4 +19,4 @@ Refresh stages all acceptable histories before replacing the active snapshot. A 
 
 References: Anthropic frontend-design and Vercel Web Interface Guidelines.
 
-Strategies: 20 ETFs across six families, with WTD/MTD/YTD returns, index/active labels, observation dates, issuer sources and distinct-theme comparison charts. Ten additions were checked against issuer product pages on 2026-11-07. No free continuous SG CTA, SG Trend or HFRI series is assumed.
+Strategies: the separate Strategy view and strategy-vs-benchmark comparisons were removed (2026-12-13). Option-income, managed-futures and similar ETFs mix fees, leverage and option overlays, so their spreads rarely say anything about the market. The 20 strategy ETFs remain in the instrument universe.

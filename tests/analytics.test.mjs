@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {periodStart,periodStats,alignedPair,computeRows,expectedCloseDate,indicatorChange,selectLeadSignals,pairInsights,homepageIndexPairs,selectFeaturedCharts,bbgHeadline,whyItMatters} from '../worker/analytics.mjs';
+import {periodStart,periodStats,alignedPair,computeRows,expectedCloseDate,indicatorChange,selectLeadSignals,pairInsights,homepageIndexPairs,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,REGIME_THRESHOLDS,PAIRS} from '../worker/analytics.mjs';
 
 test('Weekly and monthly bases precede the window, including year boundaries',()=>{
  assert.equal(periodStart('2026-11-05','WTD'),'2026-11-02');
@@ -89,6 +89,25 @@ test('Strategy prices, references and lead selection remain valid across all thr
   const leads=selectLeadSignals(pairInsights(s.series,period));
   assert.equal(leads.length,4);assert.equal(new Set(leads.map(p=>p.family)).size,4);
   for(const p of leads){assert.equal(p.stats.end,s.series.IVV.asOf);assert.ok(Number.isFinite(p.stats.sigma));}
+ }
+});
+
+test('Every index relationship has a direction-specific reading; strategy pairs are gone',()=>{
+ const s=JSON.parse(readFileSync(new URL('../data/snapshot.json',import.meta.url)));
+ assert.ok(PAIRS.every(p=>p.scope==='index'));
+ for(const p of PAIRS){
+  const up=signalRead({...p,stats:{gap:1}}),down=signalRead({...p,stats:{gap:-1}});
+  assert.ok(up.length>15&&down.length>15&&up!==down,`${p.a}/${p.b} needs both readings`);
+ }
+ for(const period of ['WTD','MTD','YTD']){
+  for(const p of homepageIndexPairs(s.universe,s.series,period))assert.ok(signalRead(p).length>15,`${p.a}/${p.b} ${period}`);
+  const r=marketRegime(s.series,period);
+  assert.equal(r.gauges.length,6);
+  assert.ok(['risk-on','risk-off','mixed'].includes(r.tone));
+  for(const g of r.gauges){
+   assert.ok(Number.isFinite(g.stats.gap));
+   assert.equal(g.state,Math.abs(g.stats.gap)<REGIME_THRESHOLDS[period]?'neutral':g.stats.gap>0?'pos':'neg');
+  }
  }
 });
 

@@ -154,25 +154,56 @@ test('Four distinct lead signals switch the detailed chart and refresh their ran
  for(const signal of ytd)assert.ok(![...document.querySelectorAll('.focus-card h3')].some(h=>h.textContent===signal.title));
 });
 
-test('Strategies have all return windows, filters, comparisons, source details and shareable links',async()=>{
- const {document,window,location}=await harness();
- document.querySelector('a[href="#strategies"]').click();
- assert.equal(window.macroLens.state.view,'strategies');
- assert.equal(document.querySelectorAll('.strategy-row').length,20);
- assert.equal(document.querySelectorAll('.strategy-panel').length,6);
- assert.equal(document.querySelectorAll('#strategy-pairs .pair-panel').length,4);
- document.querySelector('[data-strategy="Options & income"]').click();
- assert.equal(document.querySelectorAll('.strategy-row').length,6);
- assert.equal(location.searchParams.get('strategy'),'Options & income');
- document.querySelector('[data-strategy-symbol="JEPI"]').click();
- assert.match(document.querySelector('#detail-content').textContent,/Comparison benchmark, not a replication target/);
- assert.ok([...document.querySelectorAll('#detail-content a')].some(a=>a.getAttribute('href').includes('am.jpmorgan.com')));
- document.querySelector('#detail-dialog [data-close]').click();
- document.querySelector('[data-strategy-pair="0"]').click();
- assert.match(document.querySelector('#detail-content').textContent,/not a significance test/);
- assert.doesNotMatch(document.body.textContent,/[\u3400-\u9fff]/);
+test('Strategy view is retired; strategy ETFs stay searchable and old links fall back to the brief',async()=>{
+ const {document,window}=await harness();
+ assert.equal(document.querySelector('a[href="#strategies"]'),null);
+ assert.equal(document.querySelector('#strategies'),null);
+ assert.doesNotMatch(document.querySelector('#relative-filters')?.textContent||'',/Strateg/);
+ document.querySelector('a[href="#relative"]').click();
+ assert.doesNotMatch(document.querySelector('#relative-filters').textContent,/Strateg/);
+ assert.ok(![...document.querySelectorAll('#pair-grid .pair-pillar')].some(el=>el.textContent==='Strategy'));
+ assert.ok([...document.querySelectorAll('#pair-grid .pair-read')].every(el=>el.textContent.length>20),'Every relative card explains what it signals');
+ document.querySelector('a[href="#universe"]').click();
+ const search=document.querySelector('#search');search.value='JEPI';search.dispatchEvent(new window.Event('input'));
+ assert.match(document.querySelector('#universe-body').textContent,/JEPI/);
+ assert.doesNotMatch(document.body.textContent,/[㐀-鿿]/);
  const restored=await harness('https://macro.test/?period=YTD&strategy=Defensive+hedges#strategies');
- assert.equal(restored.window.macroLens.state.view,'strategies');
- assert.equal(restored.document.querySelectorAll('.strategy-row').length,2);
- assert.equal(restored.document.querySelector('#overview').hidden,true);
+ assert.equal(restored.window.macroLens.state.view,'overview');
+ assert.equal(restored.document.querySelector('#overview').hidden,false);
+});
+
+test('Market read summarises regime gauges and each lead explains what it signals',async()=>{
+ const {document,seed}=await harness();
+ const regime=analytics.marketRegime(seed.series,'MTD');
+ assert.equal(document.querySelectorAll('#regime-gauges .regime-gauge').length,6);
+ assert.equal(document.querySelector('#regime-tone').textContent,regime.label);
+ assert.equal(document.querySelector('#regime-summary').textContent,regime.summary);
+ const lead=analytics.selectLeadSignals(analytics.homepageIndexPairs(seed.universe,seed.series,'MTD'),4,{minGap:0.5})[0];
+ assert.equal(document.querySelector('#lead-read').textContent,analytics.signalRead(lead));
+ assert.equal(document.querySelector('#lead-read-box').hidden,false);
+ document.querySelector('#regime-gauges [data-gauge="0"]').click();
+ assert.match(document.querySelector('#detail-content').textContent,/What it signals/);
+ assert.match(document.querySelector('#detail-content').textContent,/High Beta|Min Volatility/);
+ document.querySelector('#detail-dialog [data-close]').click();
+ document.querySelector('#periods [data-period="YTD"]').click();
+ assert.equal(document.querySelector('#regime-tone').textContent,analytics.marketRegime(seed.series,'YTD').label);
+});
+
+test('Sidebar hides and shows from the button and the [ key, and remembers the choice',async()=>{
+ const {document,window,localStorage}=await harness();
+ const root=document.documentElement,toggle=document.querySelector('#sidebar-toggle');
+ assert.equal(root.classList.contains('sidebar-hidden'),false);
+ assert.equal(toggle.getAttribute('aria-expanded'),'true');
+ toggle.click();
+ assert.equal(root.classList.contains('sidebar-hidden'),true);
+ assert.equal(toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(toggle.getAttribute('aria-label'),'Show sidebar');
+ assert.equal(localStorage.getItem('macro-lens-sidebar'),'hidden');
+ const key=new window.Event('keydown');Object.defineProperty(key,'key',{value:'['});document.dispatchEvent(key);
+ assert.equal(root.classList.contains('sidebar-hidden'),false);
+ assert.equal(localStorage.getItem('macro-lens-sidebar'),'shown');
+ document.querySelector('#sidebar-close').click();
+ assert.equal(root.classList.contains('sidebar-hidden'),true);
+ document.querySelector('a[href="#markets"]').click();
+ assert.equal(window.macroLens.state.view,'markets');
 });

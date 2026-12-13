@@ -154,22 +154,111 @@ export const PAIRS=[
  {a:'TLT',b:'SHY',scope:'index',pillar:'Cross-asset',theme:'Duration',title:'Long vs short Treasuries',positive:'Long duration leads',negative:'Short duration leads',note:'Treasury ETF returns include duration, carry and yield-curve effects.',why:'Tracks long-end rate sensitivity against near-cash Treasury bills.'},
  {a:'HYG',b:'LQD',scope:'index',pillar:'Cross-asset',theme:'Credit',title:'High yield vs investment grade',positive:'High yield outperforms',negative:'Investment grade outperforms',note:'Durations differ. Read alongside OAS; the return spread is not a pure measure of credit risk.',why:'Separates lower-quality credit risk appetite from rate-sensitive IG debt.'},
  {a:'GLD',b:'IVV',scope:'index',pillar:'Cross-asset',theme:'Cross-asset',title:'Gold vs US equities',positive:'Gold outperforms US equities',negative:'US equities outperform gold',note:'USD gold-trust and equity ETF returns. Price action does not establish a safe-haven or flow narrative.',why:'Benchmarks hard-asset and hedge demand directly against US stocks.'},
- {a:'TLT',b:'IVV',scope:'index',pillar:'Cross-asset',theme:'Cross-asset',title:'Long Treasuries vs S&P 500',positive:'Long Treasuries lead equities',negative:'Equities lead long Treasuries',note:'20+Y Treasury ETF vs S&P 500 total-return proxy.',why:'Tests stock-bond correlation and duration diversification during market swings.'},
- // Strategy monitor comparisons (kept on Strategies & Relative views)
- {a:'DBMF',b:'IVV',scope:'strategy',pillar:'Strategy',theme:'Trend',title:'Managed futures vs equities',positive:'Managed futures outperform',negative:'Equities outperform managed futures',note:'DBMF is an active strategy; it does not replicate the SG CTA Index.'},
- {a:'KMLM',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Trend',title:'Systematic trend vs 60/40',positive:'Systematic trend leads 60/40',negative:'60/40 leads systematic trend',note:'KMLM tracks the KFA MLM Index. AOR is a global 60/40 allocation proxy; exposures and risk levels differ.'},
- {a:'CTA',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Trend',title:'Managed futures vs 60/40',positive:'Managed futures lead 60/40',negative:'60/40 leads managed futures',note:'CTA is an active futures strategy. This allocation comparison does not isolate manager skill.'},
- {a:'QYLD',b:'QQQ',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'Nasdaq buy-write vs Nasdaq-100',positive:'Nasdaq buy-write leads',negative:'Nasdaq-100 leads buy-write',note:'Adjusted-close total returns include distributions. Option premia, upside limits and different fees affect the spread.'},
- {a:'XYLD',b:'IVV',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'S&P buy-write vs S&P 500',positive:'S&P buy-write leads',negative:'S&P 500 leads buy-write',note:'XYLD tracks a buy-write index, while IVV tracks equities. The spread is not distribution yield.'},
- {a:'JEPI',b:'IVV',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'Active equity income vs S&P 500',positive:'Active equity income leads',negative:'S&P 500 leads active income',note:'JEPI combines active stock selection and option-related income. It is not a mechanical covered-call index tracker.'},
- {a:'JEPQ',b:'QQQ',scope:'strategy',pillar:'Strategy',theme:'Option income',title:'Nasdaq income vs Nasdaq-100',positive:'Nasdaq income leads',negative:'Nasdaq-100 leads income',note:'JEPQ is actively managed. Equity selection, option exposure and fees all affect the total-return difference.'},
- {a:'BTAL',b:'SGOV',scope:'strategy',pillar:'Strategy',theme:'Defensive',title:'Anti-beta vs T-bills',positive:'Anti-beta leads T-bills',negative:'T-bills lead anti-beta',note:'BTAL holds a long-low-beta, short-high-beta strategy. Cash is an opportunity-cost comparison, not a risk-matched benchmark.'},
- {a:'TAIL',b:'IEF',scope:'strategy',pillar:'Strategy',theme:'Defensive',title:'Tail hedge vs Treasuries',positive:'Tail hedge leads Treasuries',negative:'Treasuries lead tail hedge',note:'TAIL holds puts and Treasuries. IEF has different duration; the spread does not isolate option payoff or hedging efficacy.'},
- {a:'MNA',b:'SGOV',scope:'strategy',pillar:'Strategy',theme:'Arbitrage',title:'Merger arbitrage vs T-bills',positive:'Merger arbitrage leads T-bills',negative:'T-bills lead merger arbitrage',note:'MNA tracks a merger-arbitrage index. Deal risk and liquidity differ from T-bills; the spread is not risk-free alpha.'},
- {a:'QAI',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Multi-strategy',title:'Multi-strategy vs 60/40',positive:'Multi-strategy leads 60/40',negative:'60/40 leads multi-strategy',note:'QAI is a liquid replication index ETF, not an HFRI tracker. Equity beta and duration differ from AOR.'},
- {a:'RPAR',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Allocation',title:'Risk parity vs 60/40',positive:'Risk parity leads 60/40',negative:'60/40 leads risk parity',note:'Risk parity and capital-weighted 60/40 have different asset mix, duration and leverage.'},
- {a:'NTSX',b:'AOR',scope:'strategy',pillar:'Strategy',theme:'Allocation',title:'Efficient core vs 60/40',positive:'Efficient core leads 60/40',negative:'60/40 leads efficient core',note:'NTSX uses US equities and Treasury futures; AOR is global. Geography, leverage and duration all affect this allocation comparison.'}
+ {a:'TLT',b:'IVV',scope:'index',pillar:'Cross-asset',theme:'Cross-asset',title:'Long Treasuries vs S&P 500',positive:'Long Treasuries lead equities',negative:'Equities lead long Treasuries',note:'20+Y Treasury ETF vs S&P 500 total-return proxy.',why:'Tests stock-bond correlation and duration diversification during market swings.'}
 ];
+
+// Direction-specific conventional readings. Practitioner shorthand for what a spread usually
+// accompanies, not a causal claim, flow estimate or forecast.
+const READS={
+ 'RSP/IVV':['Breadth is broadening: the average S&P 500 stock is beating the mega-caps.','Leadership is narrow: a handful of mega-caps are carrying the index.'],
+ 'QQQE/QQQ':['The Nasdaq rally is broadening beyond its largest names.','Nasdaq gains are concentrated in its largest names.'],
+ 'OEF/RSP':['Concentration is rising: the largest names are beating the typical stock.','Participation is broadening away from the mega-caps.'],
+ 'RWL/IVV':['Revenue-heavy, lower-multiple companies are beating cap-weighted leaders: a value and breadth tilt.','Cap-weighted (valuation-driven) leaders remain in charge.'],
+ 'PRF/IWB':['Fundamental, value-tilted weighting is working.','Cap-weighted growth leadership persists.'],
+ 'COWZ/IVV':['Investors are rewarding free-cash-flow yield: a value tilt.','The market is paying for growth over cash-flow yield.'],
+ 'MTUM/IVV':['Trend persistence: recent winners keep winning.','Momentum is unwinding: prior winners are lagging, often a sign of rotation.'],
+ 'QUAL/IVV':['Strong balance sheets are favored: usually a cautious tone.','Lower-quality, higher-risk stocks are leading: risk appetite is elevated.'],
+ 'VLUE/IVV':['Value rotation: cheaper stocks are beating the index.','Expensive growth stocks are still leading.'],
+ 'USMV/IVV':['Defensive tone: low-volatility stocks are beating the market (risk-off).','Risk-on: market beta is beating defensive low-volatility stocks.'],
+ 'SIZE/IVV':['Smaller constituents are gaining on the mega-caps: broader participation.','Mega-caps dominate: the largest companies keep beating smaller index members.'],
+ 'MTUM/VLUE':['Trend-following leadership over value.','Rotation into value at momentum’s expense.'],
+ 'QUAL/VLUE':['Quality preferred over cheapness: a defensive preference.','Cheap, cyclical value preferred over quality: a reflation or recovery tone.'],
+ 'SPHB/USMV':['Clear risk-on: high-beta stocks are beating low-volatility stocks.','Clear risk-off: investors are favoring low-volatility stocks.'],
+ 'HDV/IVV':['Defensive income demand, often alongside falling yields or market stress.','A growth-led market: high-dividend stocks are lagging.'],
+ 'DGRO/IVV':['Steady dividend growers are favored over the cap-weighted index.','Cap-weighted growth leaders are outpacing dividend growers.'],
+ 'HDV/DGRO':['Current yield over dividend growth: defensive income in favor.','Dividend growth (quality) favored over high current yield.'],
+ 'DVY/IVV':['Rate-sensitive, high-yield stocks are in favor.','The market prefers growth over high-yield income stocks.'],
+ 'DLN/IVV':['Mature dividend payers are beating mega-cap growth.','Cap-weighted growth leaders are outpacing dividend payers.'],
+ 'IDV/EFA':['International income stocks are leading developed ex-US markets.','Broader developed ex-US stocks are outpacing dividend stocks.'],
+ 'XLK/IVV':['Technology is driving the market.','Technology is lagging: leadership is rotating away from the largest sector.'],
+ 'XLF/IVV':['Financials lead, often alongside a steeper curve or a better growth outlook.','Financials lag, often alongside credit worries or a flatter curve.'],
+ 'XLE/IVV':['Energy leads, usually tracking higher oil prices or inflation concerns.','Energy lags, usually tracking weaker oil prices.'],
+ 'XLV/IVV':['Defensive health care is in favor: a cautious tone.','The market is looking past defensives toward growth.'],
+ 'XLI/IVV':['Industrials lead: a cyclical, growth-optimism signal.','Industrials lag: doubts about the economic cycle.'],
+ 'XLC/IVV':['Communication services (large internet platforms) lead the market.','Communication services lag the market.'],
+ 'XLU/IVV':['Utilities lead: defensive and rate-sensitive demand.','Utilities lag: risk appetite or rising yields.'],
+ 'XLY/XLP':['Cyclicals over defensives: confidence in consumer spending (risk-on).','Defensives over cyclicals: consumer caution (risk-off).'],
+ 'XLK/XLU':['Growth over safety: risk-on.','Safety over growth: risk-off.'],
+ 'SMH/XLK':['Semiconductors are leading tech: a strong chip and AI-hardware cycle.','Chips lag broader tech: the semiconductor cycle is cooling.'],
+ 'IEMG/URTH':['Emerging markets lead, often with a weaker dollar and global risk appetite.','Developed markets lead; EM under pressure, often with a stronger dollar.'],
+ 'IXUS/IVV':['The rest of the world is beating the US, often with a weaker dollar.','US leadership continues over the rest of the world.'],
+ 'IEV/IVV':['Europe is beating the US: value and cyclical exposure is working.','The US is beating Europe: growth and tech exposure is working.'],
+ 'EWJ/URTH':['Japan leads developed markets, often helped by governance reform or yen moves.','Japan lags developed markets, often on yen strength or weaker exporters.'],
+ 'EWG/EWU':['Export-heavy Germany is beating the more defensive UK: a cyclical tilt.','The defensive, commodity-heavy UK is beating Germany.'],
+ 'MCHI/IEMG':['China is leading EM, often on policy-stimulus expectations.','China is lagging the rest of EM: policy or property-sector caution.'],
+ 'INDA/MCHI':['India leads China: investors favor India’s domestic-growth story.','China leads India: rotation back toward China, often on stimulus hopes.'],
+ 'EWT/URTH':['Taiwan leads: strength in the semiconductor supply chain.','Taiwan lags: chip-cycle or geopolitical caution.'],
+ 'EWY/URTH':['Korea leads: export and memory-chip cycle strength.','Korea lags developed markets: export-cycle softness.'],
+ 'EWC/IVV':['Resource- and bank-heavy Canada is beating the US.','US growth leadership is beating Canada.'],
+ 'EWZ/IEMG':['Brazil leads EM: commodities or local rates are supportive.','Brazil lags EM: commodity or local-rate headwinds.'],
+ 'IWF/IWD':['Growth over value: investors are paying up for long-duration earnings.','Value over growth: rotation toward cheaper, cyclical stocks.'],
+ 'IWM/IWB':['Small caps lead: broad risk appetite, often tied to rate-cut hopes.','Large caps lead: a preference for scale and strong balance sheets.'],
+ 'IJR/IVV':['Profitable small caps lead: participation is broadening.','Large caps lead small caps: participation is narrow.'],
+ 'TLT/SHY':['Long bonds are rallying: often growth worries or rate-cut expectations.','Long bonds are selling off: inflation or term-premium pressure.'],
+ 'HYG/LQD':['Credit risk appetite is healthy: high yield is beating investment grade.','Credit caution: investors favor higher-quality bonds.'],
+ 'GLD/IVV':['Hedge demand: gold is beating stocks, a defensive or inflation-hedge tone.','Risk assets are beating the hedge: risk-on.'],
+ 'TLT/IVV':['Bonds are beating stocks: a defensive or growth-scare tone.','Stocks are beating bonds: risk-on, or rising yields.']
+};
+const DEFENSIVE_SECTORS=new Set(['XLU','XLP','XLV','XLRE']);
+export function signalRead(p){
+ if(!p?.stats||!Number.isFinite(p.stats.gap))return '';
+ const pos=p.stats.gap>=0,fixed=READS[`${p.a}/${p.b}`];
+ if(fixed)return fixed[pos?0:1];
+ const W=pos?p.a:p.b,L=pos?p.b:p.a;
+ if(p.pillar==='Sector'){
+  const wd=DEFENSIVE_SECTORS.has(W),ld=DEFENSIVE_SECTORS.has(L);
+  if(wd&&!ld)return `Defensive ${shortName(W)} on top, ${shortName(L)} at the bottom: a cautious, risk-off rotation.`;
+  if(!wd&&ld)return `${shortName(W)} on top, defensive ${shortName(L)} at the bottom: a risk-on rotation.`;
+  return `Wide rotation beneath the index: ${shortName(W)} leads and ${shortName(L)} lags.`;
+ }
+ if(p.pillar==='Country')return `Wide country dispersion: local drivers in ${shortName(W)} and ${shortName(L)} matter more than global beta.`;
+ return '';
+}
+// Plain-language regime gauges. Each is one ETF return spread; a spread smaller than the
+// period threshold is labelled neutral. A reading of direction, not a statistical test.
+export const REGIME_THRESHOLDS={WTD:0.3,MTD:0.6,YTD:1.5};
+const REGIME_GAUGES=[
+ {id:'risk',label:'Risk appetite',a:'SPHB',b:'USMV',pos:'Risk-on',neg:'Risk-off',risk:1},
+ {id:'cyclical',label:'Cyclicals vs defensives',a:'XLY',b:'XLP',pos:'Cyclicals lead',neg:'Defensives lead',risk:1},
+ {id:'credit',label:'Credit',a:'HYG',b:'LQD',pos:'Taking credit risk',neg:'Credit caution',risk:1},
+ {id:'havens',label:'Safe havens',a:'GLD',b:'IVV',pos:'Gold beats stocks',neg:'Stocks beat gold',risk:-1},
+ {id:'breadth',label:'Breadth',a:'RSP',b:'IVV',pos:'Broadening',neg:'Mega-cap led'},
+ {id:'style',label:'Style',a:'IWF',b:'IWD',pos:'Growth-led',neg:'Value-led'}
+];
+function riskCount(on,off,n){
+ const neutral=n-on-off,parts=on>=off?[[on,'risk-on'],[off,'risk-off']]:[[off,'risk-off'],[on,'risk-on']];
+ return `${parts[0][0]} of ${n} risk gauges lean ${parts[0][1]}, ${parts[1][0]} ${parts[1][1]}${neutral?`, ${neutral} neutral`:''}.`;
+}
+export function marketRegime(series,period='MTD',asOf=getAsOf(series)){
+ const threshold=REGIME_THRESHOLDS[period]??0.6;
+ const gauges=REGIME_GAUGES.map(g=>{
+  const ok=series[g.a]?.asOf===asOf&&series[g.b]?.asOf===asOf&&series[g.a]?.quality==='ok'&&series[g.b]?.quality==='ok';
+  const stats=ok?alignedPair(series[g.a],series[g.b],period,asOf):null;
+  if(!stats||!Number.isFinite(stats.gap))return {...g,stats:null,state:'na',verdict:'No data'};
+  const state=Math.abs(stats.gap)<threshold?'neutral':stats.gap>0?'pos':'neg';
+  return {...g,stats,state,verdict:state==='neutral'?'Neutral':state==='pos'?g.pos:g.neg,
+   tone:g.risk&&state!=='neutral'?(state==='pos'?g.risk:-g.risk):0};
+ });
+ const risk=gauges.filter(g=>g.risk&&g.state!=='na'),on=risk.filter(g=>g.tone>0).length,off=risk.filter(g=>g.tone<0).length;
+ const tone=!risk.length?'na':on>=off+2?'risk-on':off>=on+2?'risk-off':'mixed';
+ const label={'risk-on':'Risk-on tone','risk-off':'Risk-off tone',mixed:'Mixed tone',na:'Not enough data'}[tone];
+ const breadth=gauges.find(g=>g.id==='breadth'),style=gauges.find(g=>g.id==='style');
+ const extra=[breadth?.state==='neg'?'leadership is narrow (mega-cap led)':breadth?.state==='pos'?'breadth is broadening':null,
+  style?.state==='pos'?'growth leads value':style?.state==='neg'?'value leads growth':null].filter(Boolean);
+ const summary=tone==='na'?'Regime gauges need comparable data for this window.':
+  `${riskCount(on,off,risk.length)}${extra.length?` ${extra.map((t,i)=>i?t:t[0].toUpperCase()+t.slice(1)).join('; ')}.`:''}`;
+ return {period,threshold,tone,label,summary,gauges};
+}
 
 function evaluatePairs(defs,series,period='MTD',asOf=getAsOf(series)){
  const seen=new Set();

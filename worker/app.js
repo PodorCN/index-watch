@@ -1,4 +1,4 @@
-import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=5';
+import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=6';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,12 +6,11 @@ const safeUrl=s=>{try{const u=new URL(s);return ['https:','http:'].includes(u.pr
 const signClass=v=>Number.isFinite(v)?v>=0?'positive':'negative':'';
 const signed=(v,d=2)=>Number.isFinite(v)?`${v>0?'+':''}${number(v,d)}`:'—';
 const date=(s,short=false)=>s?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(s.slice(0,10)+'T12:00:00Z')):'—';
-const VIEWS={overview:'Market brief',markets:'Market rotation',relative:'Relative performance',strategies:'Strategy monitor',rates:'Rates & credit',universe:'Instrument universe'};
+const VIEWS={overview:'Market brief',markets:'Market rotation',relative:'Relative performance',rates:'Rates & credit',universe:'Instrument universe'};
 const SECTORS={XLK:'Technology',XLF:'Financials',XLV:'Health care',XLE:'Energy',XLC:'Communication',XLY:'Discretionary',XLP:'Staples',XLI:'Industrials',XLB:'Materials',XLU:'Utilities',XLRE:'Real estate'};
 const NAMES={IVV:'S&P 500',ACWI:'Global equities',URTH:'Developed markets',IEMG:'Emerging markets',IXUS:'Global ex-US',TLT:'20+Y Treasuries',SHY:'1–3Y Treasuries',IEF:'7–10Y Treasuries',SHV:'0–1Y Treasuries',SGOV:'0–3M Treasuries',BIL:'1–3M T-bills',GLD:'Gold',IAU:'Gold',SLV:'Silver',UUP:'US dollar',HYG:'US high yield',LQD:'US investment grade',AGG:'US aggregate bonds',RSP:'S&P 500 equal weight',QQQ:'Nasdaq-100',QQQE:'Nasdaq-100 equal weight',MTUM:'US momentum',QUAL:'US quality',VLUE:'US value factor',USMV:'US minimum volatility',SIZE:'US size factor',LRGF:'US multifactor',SPHB:'US high beta',HDV:'US high dividend',DGRO:'US dividend growth',DVY:'US select dividend',DLN:'US dividend-weighted',IDV:'Intl dividend',IWF:'Large-cap growth',IWD:'Large-cap value',IWM:'US small caps',IWB:'US large caps',OEF:'S&P 100 mega-cap',RWL:'S&P 500 revenue weight',PRF:'RAFI fundamental US 1000',COWZ:'US cash cows 100',PSP:'Listed private equity',BIZD:'Listed BDCs',XES:'Oil & gas services',IEZ:'Oil equipment & services',XOP:'Oil & gas exploration',IEO:'Oil & gas producers',XBI:'Biotechnology',IBB:'Biotechnology',SOXX:'Semiconductors',SMH:'Semiconductors',KRE:'Regional banks',KBE:'Banks',ITA:'Aerospace & defense',XAR:'Aerospace & defense',XHB:'Homebuilders',ITB:'Home construction',QYLD:'Nasdaq covered calls',XYLD:'S&P 500 covered calls',RYLD:'Russell 2000 covered calls',DBMF:'Managed futures',KMLM:'Systematic trend',REET:'Global REITs',IGF:'Global infrastructure',IEV:'Europe',EWJ:'Japan',EWG:'Germany',EWU:'United Kingdom',MCHI:'China',INDA:'India',EWT:'Taiwan',EWY:'South Korea',EWZ:'Brazil',EWC:'Canada'};
 function nameFor(u){return SECTORS[u.symbol]||NAMES[u.symbol]||(u.fundName||u.benchmark||u.symbol).replace(/^(?:State Street[® ]*|iShares\s+|Invesco\s+|WisdomTree\s+|Global X\s+|VanEck\s+|SPDR[® ]*|KraneShares\s+|abrdn\s+)+/g,'').replace(/[®™℠]/g,'').replace(/\s+(?:ETF|Fund|Trust)\b/g,'').replace(/\s+/g,' ').trim()}
-const STRATEGY_NAMES={CTA:'Systematic futures',WTMF:'Diversified futures',BTAL:'Market-neutral anti-beta',TAIL:'Tail-risk hedge',MNA:'Merger arbitrage',QAI:'Hedge multi-strategy',NTSX:'US efficient core',RPAR:'Risk parity',JEPI:'Active equity income',JEPQ:'Nasdaq equity income',ALLW:'All Weather',AOA:'Global 80/20',AOR:'Global 60/40',AOM:'Global 40/60',WTPI:'Equity put-write'};
-const state={data:null,rows:[],pairs:[],indexPairs:[],leads:[],featured:[],leadKey:null,asOf:null,period:'MTD',range:'YTD',leadRange:'3M',view:'overview',query:'',category:'all',strategy:'all',pairFilter:'all',status:'daily',sort:'mtd',direction:-1,limit:45,refreshing:false,stars:new Set()};
+const state={data:null,rows:[],pairs:[],indexPairs:[],leads:[],featured:[],leadKey:null,asOf:null,period:'MTD',range:'YTD',leadRange:'3M',view:'overview',query:'',category:'all',pairFilter:'all',status:'daily',sort:'mtd',direction:-1,limit:45,refreshing:false,stars:new Set()};
 try{state.stars=new Set(JSON.parse(localStorage.getItem('macro-lens-stars')||'[]').filter(x=>typeof x==='string'))}catch{}
 let chartId=0;
 const RISK_NOTES={DFII10:'10Y US TIPS real yield',T10YIE:'10Y breakeven inflation'};
@@ -108,6 +107,7 @@ function reanalyze(){
  const rawLeads=selectLeadSignals(state.indexPairs,4,{minGap:0.5});
  state.leads=rawLeads.length?rawLeads:selectLeadSignals(state.indexPairs,4);
  state.featured=selectFeaturedCharts(state.indexPairs,state.leads,6);
+ state.regime=marketRegime(state.data.series,state.period,state.asOf);
 }
 function readURL(){
  const u=new URL(window.location.href),p=u.searchParams;
@@ -116,13 +116,12 @@ function readURL(){
  state.range=['1M','3M','YTD'].includes(p.get('range'))?p.get('range'):'YTD';
  state.query=p.get('q')||'';
  state.category=state.data.universe.some(r=>r.category===p.get('category'))?p.get('category'):'all';
- state.strategy=p.get('strategy')&&state.data.universe.some(r=>r.strategyGroup===p.get('strategy'))?p.get('strategy'):'all';
  state.status=['daily','all','ready','reference','starred'].includes(p.get('coverage'))?p.get('coverage'):'daily';
  state.sort=['wtd','mtd','ytd','sigma'].includes(p.get('sort'))?p.get('sort'):state.period.toLowerCase();
 }
 function syncURL(push=false){
  const u=new URL(window.location.href);u.hash=state.view;
- for(const [k,v,def] of [['period',state.period,'MTD'],['range',state.range,'YTD'],['q',state.query,''],['category',state.category,'all'],['strategy',state.strategy,'all'],['coverage',state.status,'daily'],['sort',state.sort,state.period.toLowerCase()]]){
+ for(const [k,v,def] of [['period',state.period,'MTD'],['range',state.range,'YTD'],['q',state.query,''],['category',state.category,'all'],['coverage',state.status,'daily'],['sort',state.sort,state.period.toLowerCase()]]){
   if(v===def)u.searchParams.delete(k);else u.searchParams.set(k,v);
  }
  if(push)window.history.pushState({},'',u);else window.history.replaceState({},'',u);
@@ -157,12 +156,19 @@ function render(){
 }
 function renderView(){
  if(!state.data)return;
- if(state.view==='overview'){renderLead();renderHero();renderMovers();renderFocus();renderRibbon()}
+ if(state.view==='overview'){renderRegime();renderLead();renderHero();renderMovers();renderFocus();renderRibbon()}
  else if(state.view==='markets')renderMarkets();
  else if(state.view==='relative')renderPairs();
- else if(state.view==='strategies')renderStrategies();
  else if(state.view==='rates')renderRisk();
  else if(state.view==='universe'){renderTable();renderReferences()}
+}
+function renderRegime(){
+ const r=state.regime;if(!r)return;
+ $('#regime-tone').textContent=r.label;$('#regime-tone').dataset.tone=r.tone;
+ $('#regime-summary').textContent=r.summary;
+ $('#regime-note').textContent=`${r.period} return spreads · neutral within ±${number(r.threshold,1)} pp`;
+ $('#regime-gauges').innerHTML=r.gauges.map((g,i)=>`<button class="regime-gauge" data-gauge="${i}" data-state="${g.state}" data-tone="${g.state=='na'?'na':g.state==='neutral'?'neutral':g.risk?(g.tone>0?'on':'off'):'info'}" ${g.stats?'':'disabled'} title="${escape(shortName(g.a))} minus ${escape(shortName(g.b))}, ${r.period}"><span class="regime-label">${escape(g.label)}</span><strong class="regime-verdict">${escape(g.verdict)}</strong><span class="regime-foot"><span>${escape(g.a)} vs ${escape(g.b)}</span><span class="regime-gap ${signClass(g.stats?.gap)}">${g.stats?signed(g.stats.gap):'—'} pp</span></span></button>`).join('');
+ $('#regime-gauges').querySelectorAll('[data-gauge]').forEach(b=>b.addEventListener('click',()=>{const g=r.gauges[Number(b.dataset.gauge)];if(g.stats)openPair({...g,scope:'regime',pillar:'Market read',title:`${shortName(g.a)} vs ${shortName(g.b)}`,note:`${g.label}: ${g.a} minus ${g.b} return spread on common dates. Neutral within ±${number(r.threshold,1)} pp for ${r.period}.`,score:Math.abs(g.stats.sigma??0)})}));
 }
 function renderLead(){
  const p=state.leads.find(p=>`${p.a}/${p.b}`===state.leadKey)||state.leads[0],story=$('#lead-story');story.hidden=!p;
@@ -178,6 +184,7 @@ function renderLead(){
  $('#lead-title').textContent=bbgHeadline(p,state.period);
  $('#lead-value').textContent=number(Math.abs(p.stats.gap),2);
  $('#lead-legs').innerHTML=[winner,laggard].map((symbol,i)=>{const note=indexNote(symbol);const nm=shortName(symbol);const sub=note&&!note.toLowerCase().startsWith(nm.toLowerCase())?`${nm} · ${note}`:(note||nm);return `<div class="lead-leg"><span class="lead-leg-label"><i class="legend-dot" style="background:${colors[i]}"></i>${escape(symbol)} <small>${i?'Laggard':'Leader'}</small></span><strong>${pct(symbol===p.a?p.stats.aReturn:p.stats.bReturn)}</strong><small>${escape(sub)}</small></div>`}).join('');
+ const read=signalRead(p);$('#lead-read').textContent=read;$('#lead-read-box').hidden=!read;
  const why=whyItMatters(p,{period:state.period,rows:state.rows,risk:state.data.risk});
  $('#lead-why').textContent=why;$('#lead-why-box').hidden=!why;
  $('#lead-score').innerHTML=`<span class="lead-score" title="Absolute deviation from the pre-window mean, scaled by relative volatility. Ranking heuristic, not a significance test.">${number(p.score,1)}σ<span>vs prior 63 sessions</span></span>`;
@@ -200,7 +207,7 @@ function renderMovers(){
 }
 function renderFocus(){
  const cards=state.featured.slice(0,6);
- $('#insight-cards').innerHTML=cards.map((p,i)=>`<article class="panel focus-card"><div class="focus-card-top"><span class="focus-pillar">${escape(p.pillar)}</span>${scoreBadge(p.score)}</div><div class="focus-card-header"><h3><button class="chart-title-button" data-focus="${i}">${escape(p.title)}</button></h3></div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp · ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><div id="focus-chart-${i}" class="line-chart"></div><div class="focus-footer"><span title="${escape(p.why||p.note)}">${escape(p.why||p.note)}</span><span>3M</span></div></article>`).join('')||'<div class="chart-empty">No featured index relationships available for this window.</div>';
+ $('#insight-cards').innerHTML=cards.map((p,i)=>`<article class="panel focus-card"><div class="focus-card-top"><span class="focus-pillar">${escape(p.pillar)}</span>${scoreBadge(p.score)}</div><div class="focus-card-header"><h3><button class="chart-title-button" data-focus="${i}">${escape(p.title)}</button></h3></div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp · ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><div id="focus-chart-${i}" class="line-chart"></div><div class="focus-footer"><span class="focus-read" title="${escape(p.why||p.note)}">${escape(signalRead(p)||p.why||p.note)}</span><span>3M</span></div></article>`).join('')||'<div class="chart-empty">No featured index relationships available for this window.</div>';
  cards.forEach((p,i)=>{lineChart('focus-chart-'+i,[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'3M',height:168,shade:true});$(`[data-focus="${i}"]`).addEventListener('click',()=>openPair(p))});
 }
 function renderRibbon(){
@@ -219,32 +226,15 @@ function renderMarkets(){
  }).sort((a,b)=>(b.value??-Infinity)-(a.value??-Infinity)),{unit:'pp'});
  barChart('global-bars',[['ACWI','Global equities'],['URTH','Developed markets'],['IEMG','Emerging markets'],['IEV','Europe'],['EWJ','Japan'],['GLD','Gold'],['IGF','Infrastructure'],['REET','Listed real estate']].map(([symbol,label])=>({symbol,label,value:ready.find(r=>r.symbol===symbol)?.stats.return})).sort((a,b)=>(b.value??-Infinity)-(a.value??-Infinity)));
 }
-const RELATIVE_TABS=[['all','All relationships'],['Factor','Factor'],['Equal weight','Equal weight'],['Sector','Sector'],['Country','Country'],['Dividend','Dividend'],['Style & macro','Style & cross-asset'],['Strategy','Strategies']];
+const RELATIVE_TABS=[['all','All relationships'],['Factor','Factor'],['Equal weight','Equal weight'],['Sector','Sector'],['Country','Country'],['Dividend','Dividend'],['Style & macro','Style & cross-asset']];
 function renderPairs(){
  const match=p=>state.pairFilter==='all'||(state.pairFilter==='Style & macro'?['Style & size','Cross-asset'].includes(p.pillar):p.pillar===state.pairFilter);
  const shown=state.pairs.filter(match);
  $('#relative-count').textContent=`${shown.length} of ${state.pairs.length} relative pairs · ${state.period}`;
  $('#relative-filters').innerHTML=RELATIVE_TABS.map(([id,label])=>`<button data-pair-filter="${escape(id)}" aria-pressed="${id===state.pairFilter}" class="${id===state.pairFilter?'selected':''}">${escape(label)}</button>`).join('');
  $('#relative-filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.pairFilter=b.dataset.pairFilter;renderPairs()}));
- $('#pair-grid').innerHTML=shown.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><div><span class="pair-pillar">${escape(p.pillar)}</span><h2><button class="chart-title-button" data-pair="${i}">${escape(p.title)}</button></h2></div>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><div class="line-chart" id="pair-chart-${i}"></div></article>`).join('');
+ $('#pair-grid').innerHTML=shown.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><div><span class="pair-pillar">${escape(p.pillar)}</span><h2><button class="chart-title-button" data-pair="${i}">${escape(p.title)}</button></h2></div>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><p class="pair-read">${escape(signalRead(p))}</p><div class="line-chart" id="pair-chart-${i}"></div></article>`).join('');
  shown.forEach((p,i)=>{lineChart('pair-chart-'+i,[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'3M',height:190});$(`[data-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
-}
-function renderStrategies(){
- const all=state.rows.filter(r=>r.eligible&&r.strategyGroup),groups=[...new Set(all.map(r=>r.strategyGroup))];
- const shown=all.filter(r=>state.strategy==='all'||r.strategyGroup===state.strategy);
- $('#strategy-count').textContent=`${shown.length} strategy ETFs · ${all.filter(r=>r.ready).length} / ${all.length} comparable`;
- $('#strategy-filters').innerHTML=['all',...groups].map(g=>`<button data-strategy="${escape(g)}" aria-pressed="${g===state.strategy}" class="${g===state.strategy?'selected':''}">${g==='all'?'All strategies':escape(g)}</button>`).join('');
- $('#strategy-filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.strategy=b.dataset.strategy;renderStrategies();syncURL()}));
- $('#strategy-grid').innerHTML=groups.filter(g=>shown.some(r=>r.strategyGroup===g)).map(g=>{
-  const rows=shown.filter(r=>r.strategyGroup===g).sort((a,b)=>(b.stats?.return??-Infinity)-(a.stats?.return??-Infinity));
-  return `<article class="panel strategy-panel"><div class="panel-header"><h2>${escape(g)}</h2><span class="panel-meta">${rows.length} ETFs</span></div><div class="strategy-columns"><span>Instrument</span><span>WTD</span><span>MTD</span><span>YTD</span></div>${rows.map(r=>`<button class="strategy-row" data-strategy-symbol="${r.symbol}"><span class="strategy-identity"><b>${r.symbol}</b><span>${escape(STRATEGY_NAMES[r.symbol]||r.name)}</span><small>${r.relationship.startsWith('issuer_declared_tracking')?'Index ETF':'Active ETF'} · ${date(r.asOf,true)}${r.ready?'':' · '+escape(statusLabel(r))}</small></span>${['wtd','mtd','ytd'].map(k=>`<span class="${signClass(r[k])}">${pct(r[k],1)}</span>`).join('')}</button>`).join('')}</article>`;
- }).join('');
- $('#strategy-grid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.strategySymbol)));
- const strategySymbols=new Set(shown.map(r=>r.symbol));
- const pairs=selectLeadSignals(state.pairs.filter(p=>strategySymbols.has(p.a)),4);
- $('#strategy-pairs').innerHTML=pairs.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><h2><button class="chart-title-button" data-strategy-pair="${i}">${escape(p.title)}</button></h2>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span></div><div class="line-chart" id="strategy-chart-${i}"></div></article>`).join('')||'<div class="chart-empty">No comparable strategy pair for this window.</div>';
- pairs.forEach((p,i)=>{lineChart('strategy-chart-'+i,[{symbol:p.a,label:p.a},{symbol:p.b,label:p.b}],{range:'3M',height:190});$(`[data-strategy-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
- $('#strategy-references').innerHTML=state.rows.filter(r=>r.category==='hedge_fund_benchmark').map(r=>`<div class="private-ref"><a href="${safeUrl(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(r.benchmark)} ↗</a><small>Reference only</small></div>`).join('');
 }
 function renderRisk(){
  const defs=[['VIX','VIX'],['DGS2','2Y Treasury'],['DGS10','10Y Treasury'],['BAMLH0A0HYM2','High-yield OAS'],['DFII10','10Y real yield']];
@@ -288,9 +278,9 @@ function openRecord(id){
  $('#detail-dialog').showModal();
 }
 function openPair(p){
- const why=p.scope==='index'?whyItMatters(p,{period:state.period,rows:state.rows,risk:state.data.risk}):'';
- const headline=p.scope==='index'?bbgHeadline(p,state.period):p.title;
- $('#detail-content').innerHTML=`<div class="detail-heading"><h2>${escape(headline)}</h2></div><p class="detail-subtitle">${escape(p.pillar?p.pillar+' · ':'')}${escape(p.title)} · Common dates / USD ETF returns</p><div class="detail-returns"><div><label>${p.a} / ${state.period}</label><strong class="${signClass(p.stats.aReturn)}">${pct(p.stats.aReturn)}</strong></div><div><label>${p.b} / ${state.period}</label><strong class="${signClass(p.stats.bReturn)}">${pct(p.stats.bReturn)}</strong></div><div><label>Return spread</label><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)} pp</strong></div></div><div id="detail-chart" class="line-chart"></div>${why?`<div class="dialog-why"><span class="dialog-why-label">Why it matters</span><p>${escape(why)}</p></div>`:''}<p class="context-note">${escape(p.note)}</p><details class="detail-notes"><summary>Calculation</summary><p>${date(p.stats.start)} to ${date(p.stats.end)}. Prior-mean-adjusted relative move: ${signed(p.stats.sigma)}σ. Up to 63 pre-window observations; not a significance test.</p></details><div class="detail-source"><a href="https://finance.yahoo.com/quote/${p.a}/history/" target="_blank" rel="noopener noreferrer">${p.a} history ↗</a><a href="https://finance.yahoo.com/quote/${p.b}/history/" target="_blank" rel="noopener noreferrer">${p.b} history ↗</a></div>`;
+ const why=p.scope==='index'?whyItMatters(p,{period:state.period,rows:state.rows,risk:state.data.risk}):'',read=signalRead(p);
+ const headline=p.scope==='index'||p.scope==='regime'?bbgHeadline(p,state.period):p.title;
+ $('#detail-content').innerHTML=`<div class="detail-heading"><h2>${escape(headline)}</h2></div><p class="detail-subtitle">${escape(p.pillar?p.pillar+' · ':'')}${escape(p.title)} · Common dates / USD ETF returns</p><div class="detail-returns"><div><label>${p.a} / ${state.period}</label><strong class="${signClass(p.stats.aReturn)}">${pct(p.stats.aReturn)}</strong></div><div><label>${p.b} / ${state.period}</label><strong class="${signClass(p.stats.bReturn)}">${pct(p.stats.bReturn)}</strong></div><div><label>Return spread</label><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)} pp</strong></div></div><div id="detail-chart" class="line-chart"></div>${read?`<div class="dialog-why dialog-read"><span class="dialog-why-label">What it signals</span><p>${escape(read)}</p></div>`:''}${why?`<div class="dialog-why"><span class="dialog-why-label">Why it matters</span><p>${escape(why)}</p></div>`:''}<p class="context-note">${escape(p.note)}</p><details class="detail-notes"><summary>Calculation</summary><p>${date(p.stats.start)} to ${date(p.stats.end)}. Prior-mean-adjusted relative move: ${signed(p.stats.sigma)}σ. Up to 63 pre-window observations; not a significance test.</p></details><div class="detail-source"><a href="https://finance.yahoo.com/quote/${p.a}/history/" target="_blank" rel="noopener noreferrer">${p.a} history ↗</a><a href="https://finance.yahoo.com/quote/${p.b}/history/" target="_blank" rel="noopener noreferrer">${p.b} history ↗</a></div>`;
  lineChart('detail-chart',[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'6M',height:290,shade:true});$('#detail-dialog').showModal();
 }
 let refreshController;
@@ -368,7 +358,35 @@ async function refreshData({automatic=false}={}){
   $('#cancel-refresh').hidden=true;progress.hidden=true;$('#refresh-counter').textContent='';
  }
 }
+const SIDEBAR_KEY='macro-lens-sidebar';
+function compactLayout(){return typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 900px)').matches}
+function sidebarOpen(){const root=document.documentElement;return compactLayout()?root.classList.contains('sidebar-open'):!root.classList.contains('sidebar-hidden')}
+function syncSidebar(){
+ const open=sidebarOpen(),compact=compactLayout(),label=open?'Hide sidebar':'Show sidebar';
+ const toggle=$('#sidebar-toggle');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',label);toggle.title=`${label} ([)`;
+ $('#sidebar').inert=!open;$('#sidebar-backdrop').hidden=!(compact&&open);
+}
+function setSidebar(open,{persist=true}={}){
+ const root=document.documentElement;
+ if(compactLayout())root.classList.toggle('sidebar-open',open);
+ else{root.classList.toggle('sidebar-hidden',!open);if(persist)try{localStorage.setItem(SIDEBAR_KEY,open?'shown':'hidden')}catch{}}
+ syncSidebar();
+}
+function wireSidebar(){
+ try{if(localStorage.getItem(SIDEBAR_KEY)==='hidden')document.documentElement.classList.add('sidebar-hidden')}catch{}
+ $('#sidebar-toggle').addEventListener('click',()=>setSidebar(!sidebarOpen()));
+ $('#sidebar-close').addEventListener('click',()=>{setSidebar(false);$('#sidebar-toggle').focus()});
+ $('#sidebar-backdrop').addEventListener('click',()=>setSidebar(false));
+ $$('#main-nav a').forEach(a=>a.addEventListener('click',()=>{if(compactLayout())setSidebar(false)}));
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&compactLayout()&&sidebarOpen()){setSidebar(false);return}
+  if(e.key==='['&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('dialog[open]')){e.preventDefault();setSidebar(!sidebarOpen())}
+ });
+ if(typeof window.matchMedia==='function'){const mq=window.matchMedia('(max-width: 900px)');mq.addEventListener?.('change',()=>{document.documentElement.classList.toggle('sidebar-open',false);syncSidebar()})}
+ syncSidebar();
+}
 function wire(){
+ wireSidebar();
  $$('a[href^="#"]').forEach(a=>{if(Object.hasOwn(VIEWS,a.hash?.slice(1)))a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();navigate(a.hash.slice(1))})});
  $('#periods').addEventListener('click',e=>{const b=e.target.closest('[data-period]');if(!b)return;state.period=b.dataset.period;state.leadKey=null;if(state.sort!=='sigma')state.sort=state.period.toLowerCase();reanalyze();render();syncURL()});
  $('#hero-ranges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;state.range=b.dataset.range;renderHero();syncURL()});
