@@ -132,3 +132,5 @@ html.sidebar-hidden .app-header .header-brand{display:flex}
 @media(max-width:720px){.regime{padding:15px 14px}.regime-head{flex-direction:column;gap:6px}.regime-call{max-width:none;flex-direction:column;gap:2px}.regime-gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.pair-read{margin:0 16px 6px}}
 .sidebar-close{display:none}
 @media(max-width:900px){.sidebar-close{display:inline-flex}}
+.nav-group{display:block;margin:16px 12px 4px;padding-top:12px;border-top:1px solid #e4e5e1;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.reference-banner{margin:0 0 16px;padding:10px 14px;border:1px dashed #cdd2cc;border-radius:3px;background:#fafaf7;font-size:12px;color:#45535b}

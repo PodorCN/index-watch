@@ -19,4 +19,4 @@ Refresh stages all acceptable histories before replacing the active snapshot. A 
 
 References: Anthropic frontend-design and Vercel Web Interface Guidelines.
 
-Strategies: the separate Strategy view and strategy-vs-benchmark comparisons were removed (2026-12-13). Option-income, managed-futures and similar ETFs mix fees, leverage and option overlays, so their spreads rarely say anything about the market. The 20 strategy ETFs remain in the instrument universe.
+Strategies: kept as a reference page under a "Reference" group in the sidebar (2026-12-13). It shows 20 ETFs across six families with WTD/MTD/YTD returns, index/active labels, issuer sources and SG CTA/SG Trend/HFRI references. Option-income, managed-futures and similar ETFs mix fees, leverage and option overlays, so they are excluded from the Market read, lead signals, featured charts and Relative pairs, and the strategy-vs-benchmark comparison charts are removed.

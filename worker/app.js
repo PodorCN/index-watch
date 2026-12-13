@@ -1,4 +1,4 @@
-import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=6';
+import {LABELS,COLORS,pct,number,periodStart,periodStats,computeRows,getAsOf,pairInsights,homepageIndexPairs,selectLeadSignals,selectFeaturedCharts,bbgHeadline,whyItMatters,signalRead,marketRegime,shortName,alignedPair,normalized,chartStart,indicatorChange} from '/analytics.mjs?v=7';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,11 +6,12 @@ const safeUrl=s=>{try{const u=new URL(s);return ['https:','http:'].includes(u.pr
 const signClass=v=>Number.isFinite(v)?v>=0?'positive':'negative':'';
 const signed=(v,d=2)=>Number.isFinite(v)?`${v>0?'+':''}${number(v,d)}`:'—';
 const date=(s,short=false)=>s?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(s.slice(0,10)+'T12:00:00Z')):'—';
-const VIEWS={overview:'Market brief',markets:'Market rotation',relative:'Relative performance',rates:'Rates & credit',universe:'Instrument universe'};
+const VIEWS={overview:'Market brief',markets:'Market rotation',relative:'Relative performance',strategies:'Strategy reference',rates:'Rates & credit',universe:'Instrument universe'};
 const SECTORS={XLK:'Technology',XLF:'Financials',XLV:'Health care',XLE:'Energy',XLC:'Communication',XLY:'Discretionary',XLP:'Staples',XLI:'Industrials',XLB:'Materials',XLU:'Utilities',XLRE:'Real estate'};
 const NAMES={IVV:'S&P 500',ACWI:'Global equities',URTH:'Developed markets',IEMG:'Emerging markets',IXUS:'Global ex-US',TLT:'20+Y Treasuries',SHY:'1–3Y Treasuries',IEF:'7–10Y Treasuries',SHV:'0–1Y Treasuries',SGOV:'0–3M Treasuries',BIL:'1–3M T-bills',GLD:'Gold',IAU:'Gold',SLV:'Silver',UUP:'US dollar',HYG:'US high yield',LQD:'US investment grade',AGG:'US aggregate bonds',RSP:'S&P 500 equal weight',QQQ:'Nasdaq-100',QQQE:'Nasdaq-100 equal weight',MTUM:'US momentum',QUAL:'US quality',VLUE:'US value factor',USMV:'US minimum volatility',SIZE:'US size factor',LRGF:'US multifactor',SPHB:'US high beta',HDV:'US high dividend',DGRO:'US dividend growth',DVY:'US select dividend',DLN:'US dividend-weighted',IDV:'Intl dividend',IWF:'Large-cap growth',IWD:'Large-cap value',IWM:'US small caps',IWB:'US large caps',OEF:'S&P 100 mega-cap',RWL:'S&P 500 revenue weight',PRF:'RAFI fundamental US 1000',COWZ:'US cash cows 100',PSP:'Listed private equity',BIZD:'Listed BDCs',XES:'Oil & gas services',IEZ:'Oil equipment & services',XOP:'Oil & gas exploration',IEO:'Oil & gas producers',XBI:'Biotechnology',IBB:'Biotechnology',SOXX:'Semiconductors',SMH:'Semiconductors',KRE:'Regional banks',KBE:'Banks',ITA:'Aerospace & defense',XAR:'Aerospace & defense',XHB:'Homebuilders',ITB:'Home construction',QYLD:'Nasdaq covered calls',XYLD:'S&P 500 covered calls',RYLD:'Russell 2000 covered calls',DBMF:'Managed futures',KMLM:'Systematic trend',REET:'Global REITs',IGF:'Global infrastructure',IEV:'Europe',EWJ:'Japan',EWG:'Germany',EWU:'United Kingdom',MCHI:'China',INDA:'India',EWT:'Taiwan',EWY:'South Korea',EWZ:'Brazil',EWC:'Canada'};
 function nameFor(u){return SECTORS[u.symbol]||NAMES[u.symbol]||(u.fundName||u.benchmark||u.symbol).replace(/^(?:State Street[® ]*|iShares\s+|Invesco\s+|WisdomTree\s+|Global X\s+|VanEck\s+|SPDR[® ]*|KraneShares\s+|abrdn\s+)+/g,'').replace(/[®™℠]/g,'').replace(/\s+(?:ETF|Fund|Trust)\b/g,'').replace(/\s+/g,' ').trim()}
-const state={data:null,rows:[],pairs:[],indexPairs:[],leads:[],featured:[],leadKey:null,asOf:null,period:'MTD',range:'YTD',leadRange:'3M',view:'overview',query:'',category:'all',pairFilter:'all',status:'daily',sort:'mtd',direction:-1,limit:45,refreshing:false,stars:new Set()};
+const STRATEGY_NAMES={CTA:'Systematic futures',WTMF:'Diversified futures',BTAL:'Market-neutral anti-beta',TAIL:'Tail-risk hedge',MNA:'Merger arbitrage',QAI:'Hedge multi-strategy',NTSX:'US efficient core',RPAR:'Risk parity',JEPI:'Active equity income',JEPQ:'Nasdaq equity income',ALLW:'All Weather',AOA:'Global 80/20',AOR:'Global 60/40',AOM:'Global 40/60',WTPI:'Equity put-write'};
+const state={data:null,rows:[],pairs:[],indexPairs:[],leads:[],featured:[],leadKey:null,asOf:null,period:'MTD',range:'YTD',leadRange:'3M',view:'overview',query:'',category:'all',strategy:'all',pairFilter:'all',status:'daily',sort:'mtd',direction:-1,limit:45,refreshing:false,stars:new Set()};
 try{state.stars=new Set(JSON.parse(localStorage.getItem('macro-lens-stars')||'[]').filter(x=>typeof x==='string'))}catch{}
 let chartId=0;
 const RISK_NOTES={DFII10:'10Y US TIPS real yield',T10YIE:'10Y breakeven inflation'};
@@ -116,12 +117,13 @@ function readURL(){
  state.range=['1M','3M','YTD'].includes(p.get('range'))?p.get('range'):'YTD';
  state.query=p.get('q')||'';
  state.category=state.data.universe.some(r=>r.category===p.get('category'))?p.get('category'):'all';
+ state.strategy=p.get('strategy')&&state.data.universe.some(r=>r.strategyGroup===p.get('strategy'))?p.get('strategy'):'all';
  state.status=['daily','all','ready','reference','starred'].includes(p.get('coverage'))?p.get('coverage'):'daily';
  state.sort=['wtd','mtd','ytd','sigma'].includes(p.get('sort'))?p.get('sort'):state.period.toLowerCase();
 }
 function syncURL(push=false){
  const u=new URL(window.location.href);u.hash=state.view;
- for(const [k,v,def] of [['period',state.period,'MTD'],['range',state.range,'YTD'],['q',state.query,''],['category',state.category,'all'],['coverage',state.status,'daily'],['sort',state.sort,state.period.toLowerCase()]]){
+ for(const [k,v,def] of [['period',state.period,'MTD'],['range',state.range,'YTD'],['q',state.query,''],['category',state.category,'all'],['strategy',state.strategy,'all'],['coverage',state.status,'daily'],['sort',state.sort,state.period.toLowerCase()]]){
   if(v===def)u.searchParams.delete(k);else u.searchParams.set(k,v);
  }
  if(push)window.history.pushState({},'',u);else window.history.replaceState({},'',u);
@@ -159,6 +161,7 @@ function renderView(){
  if(state.view==='overview'){renderRegime();renderLead();renderHero();renderMovers();renderFocus();renderRibbon()}
  else if(state.view==='markets')renderMarkets();
  else if(state.view==='relative')renderPairs();
+ else if(state.view==='strategies')renderStrategies();
  else if(state.view==='rates')renderRisk();
  else if(state.view==='universe'){renderTable();renderReferences()}
 }
@@ -235,6 +238,19 @@ function renderPairs(){
  $('#relative-filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.pairFilter=b.dataset.pairFilter;renderPairs()}));
  $('#pair-grid').innerHTML=shown.map((p,i)=>`<article class="panel pair-panel"><div class="panel-header"><div><span class="pair-pillar">${escape(p.pillar)}</span><h2><button class="chart-title-button" data-pair="${i}">${escape(p.title)}</button></h2></div>${scoreBadge(p.score)}</div><div class="focus-metric"><strong class="${signClass(p.stats.gap)}">${signed(p.stats.gap)}</strong><span>pp / ${state.period}</span><span class="focus-legs">${escape(p.a)} ${pct(p.stats.aReturn,1)} · ${escape(p.b)} ${pct(p.stats.bReturn,1)}</span></div><p class="pair-read">${escape(signalRead(p))}</p><div class="line-chart" id="pair-chart-${i}"></div></article>`).join('');
  shown.forEach((p,i)=>{lineChart('pair-chart-'+i,[{symbol:p.a,label:shortName(p.a)},{symbol:p.b,label:shortName(p.b)}],{range:'3M',height:190});$(`[data-pair="${i}"]`).addEventListener('click',()=>openPair(p))});
+}
+function renderStrategies(){
+ const all=state.rows.filter(r=>r.eligible&&r.strategyGroup),groups=[...new Set(all.map(r=>r.strategyGroup))];
+ const shown=all.filter(r=>state.strategy==='all'||r.strategyGroup===state.strategy);
+ $('#strategy-count').textContent=`${shown.length} strategy ETFs · ${all.filter(r=>r.ready).length} / ${all.length} comparable`;
+ $('#strategy-filters').innerHTML=['all',...groups].map(g=>`<button data-strategy="${escape(g)}" aria-pressed="${g===state.strategy}" class="${g===state.strategy?'selected':''}">${g==='all'?'All strategies':escape(g)}</button>`).join('');
+ $('#strategy-filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.strategy=b.dataset.strategy;renderStrategies();syncURL()}));
+ $('#strategy-grid').innerHTML=groups.filter(g=>shown.some(r=>r.strategyGroup===g)).map(g=>{
+  const rows=shown.filter(r=>r.strategyGroup===g).sort((a,b)=>(b.stats?.return??-Infinity)-(a.stats?.return??-Infinity));
+  return `<article class="panel strategy-panel"><div class="panel-header"><h2>${escape(g)}</h2><span class="panel-meta">${rows.length} ETFs</span></div><div class="strategy-columns"><span>Instrument</span><span>WTD</span><span>MTD</span><span>YTD</span></div>${rows.map(r=>`<button class="strategy-row" data-strategy-symbol="${r.symbol}"><span class="strategy-identity"><b>${r.symbol}</b><span>${escape(STRATEGY_NAMES[r.symbol]||r.name)}</span><small>${r.relationship.startsWith('issuer_declared_tracking')?'Index ETF':'Active ETF'} · ${date(r.asOf,true)}${r.ready?'':' · '+escape(statusLabel(r))}</small></span>${['wtd','mtd','ytd'].map(k=>`<span class="${signClass(r[k])}">${pct(r[k],1)}</span>`).join('')}</button>`).join('')}</article>`;
+ }).join('');
+ $('#strategy-grid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.strategySymbol)));
+ $('#strategy-references').innerHTML=state.rows.filter(r=>r.category==='hedge_fund_benchmark').map(r=>`<div class="private-ref"><a href="${safeUrl(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(r.benchmark)} ↗</a><small>Reference only</small></div>`).join('');
 }
 function renderRisk(){
  const defs=[['VIX','VIX'],['DGS2','2Y Treasury'],['DGS10','10Y Treasury'],['BAMLH0A0HYM2','High-yield OAS'],['DFII10','10Y real yield']];

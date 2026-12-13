@@ -154,22 +154,30 @@ test('Four distinct lead signals switch the detailed chart and refresh their ran
  for(const signal of ytd)assert.ok(![...document.querySelectorAll('.focus-card h3')].some(h=>h.textContent===signal.title));
 });
 
-test('Strategy view is retired; strategy ETFs stay searchable and old links fall back to the brief',async()=>{
- const {document,window}=await harness();
- assert.equal(document.querySelector('a[href="#strategies"]'),null);
- assert.equal(document.querySelector('#strategies'),null);
- assert.doesNotMatch(document.querySelector('#relative-filters')?.textContent||'',/Strateg/);
+test('Strategies stay as a reference page, outside signals, with filters and shareable links',async()=>{
+ const {document,window,location}=await harness();
+ assert.doesNotMatch(document.querySelector('#regime-gauges').textContent,/JEPI|XYLD|QYLD|DBMF/);
+ assert.doesNotMatch(document.querySelector('#lead-signals').textContent,/buy-write|Managed futures/i);
  document.querySelector('a[href="#relative"]').click();
  assert.doesNotMatch(document.querySelector('#relative-filters').textContent,/Strateg/);
  assert.ok(![...document.querySelectorAll('#pair-grid .pair-pillar')].some(el=>el.textContent==='Strategy'));
  assert.ok([...document.querySelectorAll('#pair-grid .pair-read')].every(el=>el.textContent.length>20),'Every relative card explains what it signals');
- document.querySelector('a[href="#universe"]').click();
- const search=document.querySelector('#search');search.value='JEPI';search.dispatchEvent(new window.Event('input'));
- assert.match(document.querySelector('#universe-body').textContent,/JEPI/);
+ document.querySelector('a[href="#strategies"]').click();
+ assert.equal(window.macroLens.state.view,'strategies');
+ assert.match(document.querySelector('#strategies .reference-banner').textContent,/Reference only/);
+ assert.equal(document.querySelectorAll('.strategy-row').length,20);
+ assert.equal(document.querySelectorAll('.strategy-panel').length,6);
+ assert.equal(document.querySelector('#strategy-pairs'),null);
+ document.querySelector('[data-strategy="Options & income"]').click();
+ assert.equal(document.querySelectorAll('.strategy-row').length,6);
+ assert.equal(location.searchParams.get('strategy'),'Options & income');
+ document.querySelector('[data-strategy-symbol="JEPI"]').click();
+ assert.match(document.querySelector('#detail-content').textContent,/Comparison benchmark, not a replication target/);
+ document.querySelector('#detail-dialog [data-close]').click();
  assert.doesNotMatch(document.body.textContent,/[㐀-鿿]/);
  const restored=await harness('https://macro.test/?period=YTD&strategy=Defensive+hedges#strategies');
- assert.equal(restored.window.macroLens.state.view,'overview');
- assert.equal(restored.document.querySelector('#overview').hidden,false);
+ assert.equal(restored.window.macroLens.state.view,'strategies');
+ assert.equal(restored.document.querySelectorAll('.strategy-row').length,2);
 });
 
 test('Market read summarises regime gauges and each lead explains what it signals',async()=>{
